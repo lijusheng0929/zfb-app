@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>支付宝</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#1a1a1a;display:flex;justify-content:center;color:#111;}
+    .app-shell{width:100%;max-width:414px;min-height:100vh;background:#f5f5f7;position:relative;overflow-x:hidden;box-shadow:0 0 30px rgba(0,0,0,.4);}
+    .page{display:none;min-height:100vh;padding-bottom:84px;background:#f5f5f7;position:relative;}
+    .page.active{display:block;}
+    .editing .ed{outline:1px dashed rgba(22,119,255,.7);background:rgba(22,119,255,.08);border-radius:3px;cursor:text;}
+    .green{color:#00a854!important;}.red{color:#ff3b30!important;}
+
+    /* 悬浮编辑按钮 */
+    .fab-edit{position:fixed;top:10px;right:10px;z-index:9999;border:none;border-radius:18px;padding:6px 12px;font-size:12px;font-weight:600;color:#fff;background:rgba(22,119,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;}
+    .fab-edit.saving{background:#ff5000;}
+    .fab-edit.locked{background:rgba(0,0,0,.7);color:#ddd;}
+
+    /* ============ 页1：首页 ============ */
+    #page1{background:linear-gradient(180deg,#ff8200 0%,#ffa630 26%,#ffd08a 43%,#f5f5f7 60%);}
+    .p1-top{padding:18px 14px 0;color:#fff;}
+    .p1-search-row{display:flex;align-items:center;gap:10px;margin-top:6px;}
+    .p1-loc{display:flex;flex-direction:column;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;}
+    .p1-loc span:last-child{font-size:11px;font-weight:400;opacity:.9;}
+    .p1-search-box{flex:1;height:36px;background:rgba(255,255,255,.92);border-radius:18px;display:flex;align-items:center;padding:0 8px 0 10px;color:#333;font-size:13px;gap:4px;}
+    .svg-ic{width:18px;height:18px;}
+    .p1-search-tag{background:#e6f4ff;color:#1677ff;font-size:11px;padding:2px 6px;border-radius:8px;white-space:nowrap;}
+    .p1-search-div{width:1px;height:14px;background:#ddd;margin:0 8px;}
+    .p1-search-btn{color:#ff6a00;font-weight:600;}
+    .p1-plus{width:28px;height:28px;border-radius:50%;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;}
+    .p1-actions{display:flex;justify-content:space-around;padding:16px 8px 10px;}
+    .p1-act{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;position:relative;}
+    .act-svg{width:34px;height:34px;}
+    .p1-promo-badge{position:absolute;top:-6px;right:2px;background:#ff2a2a;color:#fff;font-size:9px;padding:1px 4px;border-radius:6px;border:1px solid #fff;}
+    .p1-red-dot{position:absolute;top:2px;right:6px;width:7px;height:7px;background:#ff2a2a;border-radius:50%;border:1px solid #fff;}
+    .p1-banner{margin:4px 10px 10px;height:134px;background:linear-gradient(90deg,#fff5df,#ffe9c6,#fff5df);border-radius:14px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;}
+    .p1-banner-left,.p1-banner-right{text-align:center;}
+    .p1-banner-sub{color:#c84b31;font-size:13px;letter-spacing:2px;margin-bottom:4px;}
+    .p1-banner-title{color:#d92b1c;font-size:21px;font-weight:900;font-style:italic;}
+    .p1-banner-center{display:flex;flex-direction:column;align-items:center;}
+    .p1-envelope{width:76px;height:80px;background:linear-gradient(180deg,#ff4232,#d91616);border-radius:12px;border:3px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;}
+    .env-num{font-size:24px;font-weight:900;line-height:1;}
+    .env-num small{font-size:10px;font-weight:400;}
+    .p1-coin{width:22px;height:22px;background:#ffe299;border-radius:50%;color:#b26a00;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:4px;}
+    .p1-claim-btn{margin-top:-8px;background:linear-gradient(90deg,#ff9a3c,#ff4530);color:#fff;font-size:13px;font-weight:700;padding:5px 16px;border-radius:16px;border:2px solid #fff;}
+    .p1-grid-card,.p1-common-card,.p1-msg-card,.p1-rec-card{margin:0 10px 10px;background:#fff;border-radius:14px;padding:14px 10px;}
+    .p1-grid{display:grid;grid-template-columns:repeat(5,1fr);row-gap:14px;text-align:center;}
+    .p1-grid-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;}
+    .g-ic{width:36px;height:36px;display:flex;align-items:center;justify-content:center;}
+    .g-ic svg{width:34px;height:34px;}
+    .p1-common-tag{display:inline-block;background:linear-gradient(90deg,#4da3ff,#1677ff);color:#fff;font-size:10px;padding:2px 8px;border-radius:8px;}
+    .p1-common-all{float:right;font-size:12px;color:#888;}
+    .p1-common-list{display:flex;justify-content:space-around;text-align:center;margin-top:8px;}
+    .p1-common-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;}
+    .p1-common-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;}
+    .p1-msg-header{display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:10px;}
+    .p1-msg-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+    .p1-msg-icon{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;}
+    .p1-msg-content{flex:1;}
+    .p1-msg-title{font-size:13px;font-weight:600;}
+    .p1-msg-sub{font-size:12px;color:#888;}
+    .p1-msg-time{font-size:11px;color:#aaa;}
+    .p1-rec-tabs{margin:4px 10px 0;background:linear-gradient(90deg,#e8f1ff,#d9e8ff);border-radius:14px 14px 0 0;padding:10px 20px 8px;display:flex;gap:36px;font-size:14px;font-weight:700;}
+    .p1-rec-card{border-radius:0 0 14px 14px;}
+    .p1-seckill-header{display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px;}
+    .p1-seckill-box{height:60px;border-top:1px solid #f0f0f0;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;}
+
+    /* 底部导航 */
+    .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:414px;height:62px;background:rgba(255,255,255,.96);border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;z-index:200;}
+    .tab-item{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;color:#555;gap:2px;cursor:pointer;}
+    .t-zhi{width:28px;height:28px;border-radius:50%;background:#1677ff;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;}
+    .tab-svg{width:24px;height:24px;}
+    .tab-icon-wrap{position:relative;}
+    .tab-badge{position:absolute;top:-4px;right:-10px;background:#ff3b30;color:#fff;font-size:10px;padding:1px 5px;border-radius:10px;}
+
+    /* ============ 页2：理财 ============ */
+    #page2{background:linear-gradient(180deg,#f3dfc6 0%,#f7ead9 22%,#f5f5f7 42%);}
+    .p2-header{padding:18px 14px 0;display:flex;align-items:center;gap:8px;}
+    .p2-logo{width:26px;height:26px;border-radius:50%;background:#1677ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;}
+    .p2-search{flex:1;height:34px;background:rgba(255,255,255,.85);border-radius:17px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:13px;}
+    .p2-search-green{color:#00a854;font-weight:600;}
+    .p2-search-div{width:1px;height:14px;background:#ccc;margin:0 8px;}
+    .p2-search-btn{color:#8c6239;font-weight:600;}
+    .p2-wallet-icon{width:26px;height:26px;border:1.5px solid #5c4328;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#5c4328;}
+    .p2-assets-row{display:flex;justify-content:space-between;padding:14px 18px 8px;}
+    .p2-asset-col{display:flex;flex-direction:column;}
+    .p2-asset-label{font-size:12px;color:#6e5a47;}
+    .p2-asset-value{font-size:18px;font-weight:700;margin-top:4px;}
+    .p2-main-amount{font-size:27px;font-weight:800;margin-top:4px;cursor:pointer;}
+    .p2-yesterday-box{cursor:pointer;}
+    .p2-blackcard{margin:0 12px 14px;background:linear-gradient(135deg,#4b382a,#8c6239,#c89b62);border-radius:12px;padding:12px 14px;color:#fff;}
+    .p2-blackcard-top{display:flex;justify-content:space-between;margin-bottom:10px;}
+    .p2-blackcard-badge{background:#2b1e16;border:1px solid #d4af7a;color:#f5deb3;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;}
+    .p2-blackcard-bottom{display:flex;justify-content:space-between;align-items:center;font-size:12px;}
+    .p2-blackcard-btn{background:#f3dfc6;color:#4b382a;font-weight:700;padding:4px 12px;border-radius:14px;}
+    .p2-grid-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:16px 6px;display:grid;grid-template-columns:repeat(5,1fr);row-gap:16px;text-align:center;}
+    .p2-grid-item{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;position:relative;}
+    .p2-grid-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+    .p2-ai-tag{position:absolute;top:-8px;right:4px;background:#ff3b30;color:#fff;font-size:9px;padding:1px 4px;border-radius:6px;}
+    .p2-advisor,.p3-advisor-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;}
+    .p2-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#d9c3b0,#8c6239);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;}
+    .p2-advisor-info{flex:1;}
+    .p2-advisor-name{font-size:15px;font-weight:700;}
+    .p2-advisor-title{font-size:12px;color:#888;}
+    .p2-advisor-actions{display:flex;gap:14px;color:#7a5636;position:relative;}
+    .p2-chat-badge{position:absolute;top:-6px;right:18px;background:#ff3b30;color:#fff;font-size:10px;padding:0 4px;border-radius:8px;}
+    .p2-market-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:12px 14px;}
+    .p2-market-row{display:flex;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #f2f2f2;}
+    .p2-market-col{display:flex;flex-direction:column;gap:4px;}
+    .p2-market-name{font-size:13px;font-weight:600;}
+    .p2-market-val{font-size:14px;font-weight:700;}
+    .p2-hot-review{padding-top:10px;display:flex;justify-content:space-between;font-size:13px;}
+    .p2-hot-tag{background:#6b4c2b;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;margin-right:6px;}
+    .p2-xinxuan-card{margin:0 12px;background:#fff;border-radius:14px;padding:14px;}
+    .p2-xinxuan-header{display:flex;justify-content:space-between;font-weight:800;margin-bottom:10px;}
+    .p2-xinxuan-tags{background:#f5f8ff;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;font-size:12px;color:#2b4c7e;font-weight:600;margin-bottom:10px;}
+    .p2-xinxuan-desc{font-size:13px;color:#555;line-height:1.5;}
+
+    /* ============ 页3：总资产 ============ */
+    .top-nav-bar{height:48px;padding:10px 14px 0;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;}
+    .top-nav-back{font-size:22px;cursor:pointer;}
+    .top-nav-action{font-size:14px;font-weight:500;}
+    .p3-card{margin:6px 12px 12px;background:linear-gradient(180deg,#9c6b3b,#c89660 18%,#8c5c2f);border-radius:16px;padding:12px;color:#fff;}
+    .p3-top-shield{text-align:center;font-size:11px;color:#fbe8c8;margin-bottom:6px;}
+    .p3-card-header{display:flex;justify-content:space-between;margin-bottom:12px;}
+    .p3-black-badge{background:#3b2818;color:#f5deb3;font-size:12px;font-weight:700;padding:3px 8px;border-radius:5px;}
+    .p3-assets-row{display:flex;justify-content:space-between;margin-bottom:12px;}
+    .p3-asset-num{font-size:25px;font-weight:800;}
+    .p3-yesterday-trigger{cursor:pointer;}
+    .p3-yesterday-val{font-size:17px;font-weight:700;}
+    .p3-card-inner{background:#fff;border-radius:12px;padding:14px 12px;color:#222;}
+    .p3-three-money-header{display:flex;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;}
+    .p3-dist-row{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid #f5f5f5;gap:8px;}
+    .p3-dist-cat{writing-mode:vertical-lr;font-size:11px;color:#888;letter-spacing:2px;width:16px;text-align:center;}
+    .p3-dist-cols{flex:1;display:flex;justify-content:space-between;}
+    .p3-dist-item{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#666;}
+    .p3-dist-val{font-size:14px;font-weight:700;color:#111;}
+    .p3-dist-zero{font-size:11px;color:#888;}
+    .p3-sub-tabs{display:flex;justify-content:space-around;background:#fff;padding:10px 6px;margin:0 12px 10px;border-radius:10px;font-size:13px;color:#555;}
+    .p3-sub-tabs .active{color:#1677ff;font-weight:700;border-bottom:2px solid #1677ff;padding-bottom:4px;}
+    .p3-chart-card{margin:0 12px 14px;background:#fff;border-radius:14px;padding:14px;}
+    .p3-chart-title{font-size:16px;font-weight:800;margin-bottom:14px;}
+    .p3-bars{display:flex;align-items:flex-end;justify-content:space-between;height:70px;padding:0 6px;margin-bottom:8px;}
+    .p3-bar{width:16px;background:linear-gradient(180deg,#ff6b6b,#ff3b30);border-radius:4px 4px 0 0;}
+    .p3-chart-note{text-align:center;font-size:11px;color:#aaa;margin-bottom:14px;}
+    .p3-chart-footer{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;}
+    .p3-btn-blue{background:#1677ff;color:#fff;border:none;padding:6px 16px;border-radius:16px;font-size:13px;}
+
+    /* ============ 页4：收益明细 ============ */
+    .p4-top-blue{background:linear-gradient(180deg,#1677ff,#4da3ff 70%,#f5f5f7);padding-bottom:16px;color:#fff;}
+    .p4-nav{height:46px;padding:8px 14px 0;display:flex;align-items:center;justify-content:space-between;}
+    .p4-nav-tabs{display:flex;gap:18px;font-size:16px;}
+    .p4-nav-tabs span{color:rgba(255,255,255,.75);}
+    .p4-nav-tabs span.active{color:#fff;font-weight:800;border-bottom:3px solid #fff;padding-bottom:4px;}
+    .p4-filter-row{padding:8px 14px 0;}
+    .p4-filter-pill{display:inline-block;background:rgba(255,255,255,.25);font-size:12px;padding:4px 12px;border-radius:14px;}
+    .p4-card{margin:-4px 10px 10px;background:#fff;border-radius:14px;padding:14px 12px;}
+    .p4-overview-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+    .p4-overview-title{font-size:16px;font-weight:800;}
+    .p4-time-tabs{display:flex;gap:8px;font-size:12px;color:#888;}
+    .p4-time-tabs .active{background:#e6f0ff;color:#1677ff;font-weight:700;padding:3px 8px;border-radius:12px;}
+    .p4-stats-row{display:flex;justify-content:space-between;margin-bottom:12px;}
+    .p4-stat-col{display:flex;flex-direction:column;gap:4px;}
+    .p4-stat-label{font-size:12px;color:#888;}
+    .p4-stat-val{font-size:16px;font-weight:700;color:#666;}
+    .p4-stat-val.big-green{font-size:18px;color:#00a854;font-weight:800;}
+    .p4-report-pill{background:linear-gradient(90deg,#e8f2ff,#f5f9ff);border:1px solid #d4e6ff;border-radius:20px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:12px;}
+    .p4-report-tag{background:#1677ff;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;margin-right:6px;}
+    .p4-report-arrow{width:22px;height:22px;border-radius:50%;background:#1677ff;color:#fff;display:flex;align-items:center;justify-content:center;}
+    .p4-compare-tabs{display:inline-flex;background:#f5f5f7;border-radius:16px;padding:3px;margin-bottom:12px;}
+    .p4-compare-tabs span{font-size:12px;padding:4px 12px;border-radius:14px;color:#666;}
+    .p4-compare-tabs .active{background:#fff;color:#1677ff;font-weight:700;}
+    .p4-beat-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;font-weight:600;}
+    .p4-progress{height:8px;background:linear-gradient(90deg,#52c41a 0%,#52c41a 72%,#ff4d4f 72%);border-radius:4px;position:relative;margin-bottom:12px;}
+    .p4-progress-pin{position:absolute;top:-5px;left:76%;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #1677ff;}
+    .p4-compare-boxes{display:flex;gap:10px;margin-bottom:10px;}
+    .p4-cbox{flex:1;background:#f8faff;border-radius:10px;padding:10px;text-align:center;}
+    .p4-cbox-title{font-size:14px;font-weight:700;}
+    .p4-cbox-sub{font-size:11px;color:#999;margin:4px 0 8px;}
+    .p4-cbox-val{font-size:18px;font-weight:800;}
+    .p4-compare-note{background:#f3f7ff;color:#2b4c7e;font-size:12px;padding:8px 10px;border-radius:8px;line-height:1.5;margin-bottom:12px;}
+    .p4-btn-center{text-align:center;margin-bottom:6px;}
+    .p4-btn-blue-pill{background:#1677ff;color:#fff;border:none;padding:8px 28px;border-radius:18px;font-size:13px;font-weight:600;}
+    .p4-collapse-text{text-align:center;font-size:12px;color:#999;}
+    .p4-calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+    .p4-cal-title{font-size:16px;font-weight:800;}
+    .p4-cal-banner{background:#e6f2ff;color:#1677ff;font-size:11px;padding:4px 8px;border-radius:12px;}
+    .p4-cal-controls{display:flex;justify-content:space-between;margin-bottom:10px;}
+    .p4-cal-type{display:flex;gap:6px;}
+    .p4-cal-pill{padding:4px 12px;border-radius:14px;font-size:12px;color:#666;background:#f5f5f7;cursor:pointer;}
+    .p4-cal-pill.active{background:#e6f2ff;color:#1677ff;font-weight:700;}
+    .p4-cal-month{display:flex;align-items:center;justify-content:center;gap:16px;background:#f8f8fa;border:1px solid #eee;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;margin-bottom:10px;}
+    .cal-year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+    .y-cell,.m-cell{border-radius:10px;padding:14px 6px;text-align:center;display:flex;flex-direction:column;gap:6px;font-size:14px;}
+    .pink{background:#fff0f0;}.greenbg{background:#e8f7f0;}.graybg{background:#8c8c8c;color:#fff;}.darkgreen{background:#3b8e68;color:#fff;}
+    .cal-month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+    .m-cell{padding:12px 4px;font-size:13px;}
+    .cal-week-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+    .w-cell{border-radius:10px;padding:14px 6px;text-align:center;display:flex;flex-direction:column;gap:6px;font-size:13px;}
+    .cal-note{text-align:center;font-size:11px;color:#aaa;margin-top:10px;}
+    .p4-week-row{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:#888;margin-bottom:6px;}
+    .p4-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px;}
+    .p4-day-cell{height:44px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;}
+    .p4-detail-header{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin:10px 0;}
+    .detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f2f2f2;font-size:13px;}
+
+    /* ============ 页5：进阶理财（持有） ============ */
+    .adv-top-tabs{display:flex;justify-content:center;gap:28px;font-size:15px;margin-top:6px;}
+    .adv-top-tabs span{color:rgba(255,255,255,.8);}
+    .adv-top-tabs .active{color:#fff;font-weight:700;border-bottom:3px solid #fff;padding-bottom:4px;}
+    .adv-summary-card{margin:-10px 12px 12px;background:#fff;border-radius:14px;padding:16px 14px;text-align:center;}
+    .red-tag{background:#ff3b30;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;display:inline-block;margin-bottom:2px;}
+    .my-total-btn{border:1px solid #ddd;border-radius:14px;padding:4px 12px;font-size:12px;color:#666;}
+    .adv-three-ops{display:flex;justify-content:space-around;border-top:1px solid #f2f2f2;padding-top:12px;font-size:12px;}
+    .op-ic{font-size:20px;color:#1677ff;margin-bottom:4px;}
+    .adv-hot-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:14px;}
+    .adv-go-btn{border:1.5px solid #1677ff;color:#1677ff;border-radius:16px;padding:4px 12px;font-size:12px;}
+    .adv-hold-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:14px;}
+    .blue-mini{background:#e6f0ff;color:#1677ff;font-size:10px;padding:1px 6px;border-radius:4px;margin-left:6px;}
+    .hold-cols{display:flex;justify-content:space-between;margin:12px 0;}
+    .h-l{font-size:12px;color:#888;}.h-v{font-size:15px;font-weight:700;margin-top:2px;}
+    .adv-tip-bar{background:#f2f7ff;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#2b4c7e;}
+    .adv-go-btn-sm{background:#1677ff;color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;}
+    .adv-bottom-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:414px;height:56px;background:#fff;border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;z-index:200;}
+    .adv-b-item{display:flex;flex-direction:column;align-items:center;font-size:11px;color:#888;cursor:pointer;}
+    .adv-b-item.active{color:#1677ff;font-weight:700;}
+
+    /* ============ 页6：进阶理财市场 ============ */
+    .mkt-hero{background:linear-gradient(180deg,#1677ff,#66b2ff);padding-bottom:28px;color:#fff;}
+    .mkt-hero-row{display:flex;align-items:center;gap:12px;padding:0 20px;}
+    .sail-box{font-size:48px;}
+    .mkt-hero-txt{font-size:18px;font-weight:700;line-height:1.4;}
+    .mkt-robot-card{margin:-16px 12px 12px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+    .robot-title{background:#e6f2ff;padding:12px 14px;font-weight:800;color:#154c99;}
+    .robot-inner{padding:12px;}
+    .robot-sub{text-align:center;font-size:12px;font-weight:700;margin-bottom:10px;}
+    .robot-bars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+    .rb-box{background:#f8faff;border-radius:8px;padding:8px;font-size:10px;}
+    .rb-line{height:8px;background:#eee;border-radius:4px;margin:6px 0;overflow:hidden;}
+    .rb-line span{display:block;height:100%;}
+    .mkt-look-btn{background:#1677ff;color:#fff;text-align:center;padding:10px;border-radius:10px;font-weight:700;font-size:14px;}
+    .mkt-five-icons{margin:0 12px 12px;background:#fff;border-radius:14px;padding:14px 8px;display:flex;justify-content:space-around;text-align:center;font-size:12px;}
+    .mkt-five-icons .f-ic{display:block;font-size:24px;margin-bottom:4px;}
+    .mkt-track-card{margin:0 12px 12px;background:linear-gradient(180deg,#6cb2ff,#e6f2ff);border-radius:14px;padding:14px;}
+    .track-head{display:flex;justify-content:space-between;color:#fff;margin-bottom:10px;}
+    .track-title{font-size:19px;font-weight:800;}
+    .track-sub{font-size:11px;opacity:.9;margin-top:4px;}
+    .track-tip{background:#fff;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:10px;}
+    .track-tabs{display:flex;gap:8px;}
+    .tt{flex:1;background:rgba(255,255,255,.65);border-radius:10px 10px 0 0;padding:10px;text-align:center;font-size:12px;}
+    .tt.active{background:#fff;}
+    .track-body{background:#fff;border-radius:0 0 12px 12px;padding:12px;}
+    .t-sec-title{background:#eef6ff;color:#1677ff;font-weight:700;padding:8px 10px;border-radius:6px;font-size:13px;margin-bottom:10px;}
+    .t-sec-title.gold-bg{background:#fff6e6;color:#b36b00;}
+    .fund-item{border-bottom:1px solid #f2f2f2;padding:10px 0;}
+    .f-name{font-weight:700;font-size:14px;margin-bottom:8px;}
+    .gold-tag{background:#f5deb3;color:#6b4c2b;font-size:10px;padding:2px 6px;border-radius:4px;margin-left:4px;}
+    .f-nums{display:flex;gap:32px;font-size:11px;color:#888;}
+    .f-nums b{font-size:16px;color:#111;display:block;}
+    .f-track{background:#f7f7f9;color:#666;font-size:11px;padding:6px 8px;border-radius:6px;margin-top:8px;}
+    .mkt-guide-card{margin:0 12px 14px;background:linear-gradient(180deg,#2b65d9,#1b4db8);border-radius:14px;padding:14px;}
+    .guide-head{margin-bottom:10px;}
+    .guide-inner{background:#fff;border-radius:12px;padding:12px;}
+    .guide-pills{display:flex;gap:8px;margin-bottom:12px;}
+    .guide-pills span{background:#f5f5f7;border-radius:16px;padding:5px 12px;font-size:12px;color:#666;}
+    .guide-pills .active{background:#1677ff;color:#fff;}
+    .guide-lesson{display:flex;gap:10px;align-items:center;}
+    .gl-badge{width:48px;height:48px;background:#e6f2ff;color:#1677ff;font-size:11px;font-weight:700;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <button class="fab-edit" id="fabEdit" onclick="toggleEdit()">✏️ 编辑内容</button>
+
+  <!-- ==================== 页1：首页 ==================== -->
+  <section class="page active" id="page1">
+    <div class="p1-top">
+      <div class="p1-search-row">
+        <div class="p1-loc"><span class="ed">青岛 ⌄</span><span class="ed">晴 2°C</span></div>
+        <div class="p1-search-box">
+          <svg class="svg-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1677ff"/><path d="M8 13c1 2 3 2 4 0s3-2 4 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+          <b class="ed">蚂蚁保</b><span class="p1-search-tag ed">帮你选保险</span>
+          <div style="flex:1"></div><div class="p1-search-div"></div><span class="p1-search-btn ed">搜索</span>
+        </div>
+        <div class="p1-plus">+</div>
+      </div>
+      <div class="p1-actions">
+        <div class="p1-act"><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M8 14V9a2 2 0 012-2h5M25 7h5a2 2 0 012 2v5M32 26v5a2 2 0 01-2 2h-5M15 33h-5a2 2 0 01-2-2v-5M7 20h26"/></svg><span class="ed">扫一扫</span></div>
+        <div class="p1-act"><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6"><rect x="7" y="7" width="26" height="26" rx="5"/><path d="M15 13l5 7 5-7M20 20v9M14 22h12M14 26h12" stroke-linecap="round"/></svg><span class="ed">收付款</span></div>
+        <div class="p1-act"><span class="p1-promo-badge ed">优惠券</span><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M9 30L31 10 24 32l-7-8-8-2z"/></svg><span class="ed">出行</span></div>
+        <div class="p1-act"><span class="p1-red-dot"></span><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6"><rect x="7" y="10" width="26" height="20" rx="4"/><path d="M7 17h26M14 23h7" stroke-linecap="round"/></svg><span class="ed">卡包</span></div>
+      </div>
+    </div>
+
+    <div class="p1-banner">
+      <div class="p1-banner-left"><div class="p1-banner-sub ed">蚂蚁财富</div><div class="p1-banner-title ed">瓜分1亿</div></div>
+      <div class="p1-banner-center">
+        <div class="p1-envelope"><div class="env-num"><span class="ed">88</span><small class="ed">最高元</small></div><div class="p1-coin">¥</div></div>
+        <div class="p1-claim-btn ed">立即领取</div>
+      </div>
+      <div class="p1-banner-right"><div class="p1-banner-sub ed">年终福利</div><div class="p1-banner-title ed">年终红包</div></div>
+    </div>
+
+    <div class="p1-grid-card">
+      <div class="p1-grid">
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="18" rx="4" fill="#ff6a00"/><text x="16" y="18" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">闪购</text></svg></div><span class="ed">淘宝闪购</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#1677ff"/><path d="M17 7l-6 9h5l-2 9 7-11h-5l1-7z" fill="#fff"/></svg></div><span class="ed">生活缴费</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><rect x="5" y="4" width="22" height="14" rx="4" fill="#ff3b30"/><text x="16" y="14" font-size="7" fill="#fff" text-anchor="middle" font-weight="bold">神券</text><circle cx="19" cy="22" r="7" fill="#ff9f43"/></svg></div><span class="ed">神券</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ff7a45"/><circle cx="12" cy="15" r="3" fill="#fff"/><circle cx="20" cy="15" r="3" fill="#fff"/><path d="M12 15h8" stroke="#ff7a45" stroke-width="2"/></svg></div><span class="ed">淘票票</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><path d="M8 8h10a8 8 0 010 16h-6V13" stroke="#ff7a00" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg></div><span class="ed">滴滴出行</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><path d="M6 16L26 8l-7 18-4-7-9-3z" fill="#1677ff"/></svg></div><span class="ed">高德打车</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><rect x="7" y="5" width="18" height="22" rx="3" fill="#1677ff"/><path d="M11 11h10M11 16h10M11 21h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div><span class="ed">市民中心</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#1677ff"/><path d="M11 12l5 6 5-6M16 18v7M12 19h8M12 22h8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><span class="ed">转账</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><rect x="5" y="9" width="15" height="12" rx="2" fill="#ff7a45"/><path d="M20 13h5l3 4v4h-8v-8z" fill="#1677ff"/><circle cx="11" cy="22" r="2.5" fill="#333"/><circle cx="23" cy="22" r="2.5" fill="#333"/></svg></div><span class="ed">我的快递</span></div>
+        <div class="p1-grid-item"><div class="g-ic"><svg viewBox="0 0 32 32"><circle cx="11" cy="11" r="3.5" fill="#93b8ff"/><circle cx="21" cy="11" r="3.5" fill="#93b8ff"/><circle cx="11" cy="21" r="3.5" fill="#93b8ff"/><circle cx="21" cy="21" r="3.5" fill="#93b8ff"/></svg></div><span class="ed">更多</span></div>
+      </div>
+    </div>
+
+    <div class="p1-common-card">
+      <div class="p1-common-tag ed">常用</div><div class="p1-common-all ed">全部 ＞</div>
+      <div class="p1-common-list">
+        <div class="p1-common-item"><div class="p1-common-icon" style="background:#ff3b30;color:#fff;">礼</div><span class="ed">支付有礼</span></div>
+        <div class="p1-common-item"><div class="p1-common-icon" style="background:#e6f4ff;color:#1677ff;">✚</div><span class="ed">青岛市第...</span></div>
+        <div class="p1-common-item"><div class="p1-common-icon" style="background:#e8f8ee;color:#00a854;">✚</div><span class="ed">青岛市中医...</span></div>
+        <div class="p1-common-item"><div class="p1-common-icon" style="background:#fff3e6;color:#ff7a00;">☺</div><span class="ed">惊喜市集</span></div>
+        <div class="p1-common-item"><div class="p1-common-icon" style="background:#ff6a00;color:#fff;font-weight:900;">A</div><span class="ed">股票</span></div>
+      </div>
+    </div>
+
+    <div class="p1-msg-card">
+      <div class="p1-msg-header"><span class="ed">最近消息</span><span class="ed">16条新消息 <b style="color:#ff3b30">●</b> ＞</span></div>
+      <div class="p1-msg-row"><div class="p1-msg-icon" style="background:#ffd666;color:#ad6800;">¥</div><div class="p1-msg-content"><div class="p1-msg-title ed">支付宝消费金</div><div class="p1-msg-sub ed">消费金待领取通知，可赚5-500金币</div></div><div class="p1-msg-time ed">34分钟前</div></div>
+      <div class="p1-msg-row"><div class="p1-msg-icon" style="background:#e6f4ff;color:#1677ff;">📦</div><div class="p1-msg-content"><div class="p1-msg-title ed">支付宝我的快递 快递取件通知</div></div><div class="p1-msg-time ed">1小时前</div></div>
+    </div>
+
+    <div class="p1-rec-tabs"><span class="ed">为你推荐</span><span class="ed">秒杀 <small class="red-badge">商品</small></span></div>
+    <div class="p1-rec-card"><div class="p1-seckill-header"><span class="ed">⚡ 天天秒杀·天天领红包</span><span style="color:#ccc">••</span></div><div class="p1-seckill-box ed">天天秒杀商品展示区</div></div>
+
+    <div class="tabbar">
+      <div class="tab-item" onclick="goPage(1)"><div class="t-zhi">支</div><span class="ed">首页</span></div>
+      <div class="tab-item" onclick="goPage(2)"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><circle cx="16" cy="16" r="12"/><path d="M11 11l5 6 5-6M16 17v7M12 19h8M12 22h8" stroke-linecap="round"/></svg><span class="ed">理财</span></div>
+      <div class="tab-item"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><rect x="5" y="6" width="22" height="20" rx="4"/><path d="M13 12l7 4-7 4v-8z" fill="#333"/></svg><span class="ed">视频</span></div>
+      <div class="tab-item"><div class="tab-icon-wrap"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><path d="M6 8h20a3 3 0 013 3v10a3 3 0 01-3 3h-9l-6 4v-4H6a3 3 0 01-3-3V11a3 3 0 013-3z"/></svg><span class="tab-badge ed">29</span></div><span class="ed">消息</span></div>
+      <div class="tab-item"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><circle cx="16" cy="11" r="5"/><path d="M7 26c1-6 6-8 9-8s8 2 9 8"/></svg><span class="ed">我的</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 页2：理财 ==================== -->
+  <section class="page" id="page2">
+    <div class="p2-header">
+      <div class="p2-logo">🐜</div>
+      <div class="p2-search"><span>🔍 <span class="p2-search-green ed">恒生科技指数 -3.48%</span></span><div style="display:flex;align-items:center"><div class="p2-search-div"></div><span class="p2-search-btn ed">搜索</span></div></div>
+      <div class="p2-wallet-icon">¥</div>
+    </div>
+    <div class="p2-assets-row">
+      <div class="p2-asset-col"><div class="p2-asset-label"><span class="ed">总资产(元)</span> 👁 <span style="background:#e8d8c3;padding:1px 5px;border-radius:6px;font-size:10px;color:#7a5636;">🛡️ <span class="ed">保障中</span></span></div><div class="p2-main-amount ed" onclick="goPage(3)">52,411.64</div></div>
+      <div class="p2-yesterday-box" onclick="goPage(3)"><div class="p2-asset-label ed">昨日收益</div><div class="p2-asset-value ed">0.00</div></div>
+      <div class="p2-asset-col" style="align-items:flex-end;"><div class="p2-asset-label ed">家庭保障</div><div class="p2-asset-value ed">2份</div></div>
+    </div>
+    <div class="p2-blackcard">
+      <div class="p2-blackcard-top"><span class="p2-blackcard-badge ed">V 财富黑卡</span><span class="p2-blackcard-v ed">当前黑卡V钻 4842</span></div>
+      <div class="p2-blackcard-bottom"><span class="ed">提升资产解锁黑卡，享好权益、好服务、好资产</span><span class="p2-blackcard-btn ed">去提升</span></div>
+    </div>
+    <div class="p2-grid-card">
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#1677ff;">🐳</div><span class="ed">余额宝</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#8c6239;">🔒</div><span class="ed">稳健理财</span></div>
+      <div class="p2-grid-item"><span class="p2-ai-tag ed">AI选基</span><div class="p2-grid-icon" style="color:#8c6239;">📈</div><span class="ed">基金</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#d4a017;">🥇</div><span class="ed">黄金</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#e65c40;">🅰️</div><span class="ed">股票</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#8c6239;">💰</div><span class="ed">定期</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#8c6239;">🛡️</div><span class="ed">保险</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#8c6239;">💎</div><span class="ed">高端理财</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#8c6239;">➕</div><span class="ed">指数+</span></div>
+      <div class="p2-grid-item"><div class="p2-grid-icon" style="color:#8c6239;">⠿</div><span class="ed">更多</span></div>
+    </div>
+    <div class="p2-advisor">
+      <div class="p2-avatar">周</div>
+      <div class="p2-advisor-info"><div class="p2-advisor-name ed">周秀云</div><div class="p2-advisor-title ed">财富黑卡理财师</div></div>
+      <div class="p2-advisor-actions"><span>💬</span><span class="p2-chat-badge ed">20</span><span>📞</span></div>
+    </div>
+    <div class="p2-market-card">
+      <div class="p2-market-row">
+        <div class="p2-market-col"><span class="p2-market-name ed">上证指数 ＞</span><span class="p2-market-val green ed">3553.67 -0.11%</span></div>
+        <div class="p2-market-col"><span class="p2-market-name ed">道琼斯 ＞</span><span class="p2-market-val ed" style="color:#888">50539.15 0.00%</span></div>
+        <div class="p2-market-col"><span class="p2-market-name ed">纳斯达克 ＞</span><span class="p2-market-val red ed">25187.15 +0</span></div>
+      </div>
+      <div class="p2-hot-review"><div><span class="p2-hot-tag ed">每日热评</span><span class="ed">央行净投放，债基怎么配？</span></div><span style="color:#1677ff">＞</span></div>
+    </div>
+    <div class="p2-xinxuan-card">
+      <div class="p2-xinxuan-header"><span class="ed">财富黑卡鑫选 大额长期配置选择</span><span class="ed">详细了解 ＞</span></div>
+      <div class="p2-xinxuan-tags"><span class="ed">☑ 绝对收益考核</span><span class="ed">☑ 5年表现稳定</span><span class="ed">☑ 产品容量有限</span></div>
+      <div class="p2-xinxuan-desc ed">80%的长期资金投资要注重“先保值，再增值”，鑫选是能安心长期持...</div>
+    </div>
+    <div class="tabbar">
+      <div class="tab-item" onclick="goPage(1)"><div class="t-zhi">支</div><span class="ed">首页</span></div>
+      <div class="tab-item"><svg class="tab-svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#1677ff"/><path d="M11 11l5 6 5-6M16 17v7M12 19h8M12 22h8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span class="ed" style="color:#1677ff;font-weight:700">理财</span></div>
+      <div class="tab-item"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><rect x="5" y="6" width="22" height="20" rx="4"/><path d="M13 12l7 4-7 4v-8z" fill="#333"/></svg><span class="ed">视频</span></div>
+      <div class="tab-item"><div class="tab-icon-wrap"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><path d="M6 8h20a3 3 0 013 3v10a3 3 0 01-3 3h-9l-6 4v-4H6a3 3 0 01-3-3V11a3 3 0 013-3z"/></svg><span class="tab-badge ed">29</span></div><span class="ed">消息</span></div>
+      <div class="tab-item"><svg class="tab-svg" viewBox="0 0 32 32" fill="none" stroke="#333" stroke-width="2"><circle cx="16" cy="11" r="5"/><path d="M7 26c1-6 6-8 9-8s8 2 9 8"/></svg><span class="ed">我的</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 页3：总资产 ==================== -->
+  <section class="page" id="page3">
+    <div class="top-nav-bar"><div class="top-nav-back" onclick="goPage(2)">＜</div><div class="ed">总资产</div><div class="top-nav-action ed">去理财</div></div>
+    <div class="p3-card">
+      <div class="p3-top-shield">🛡️ <span class="ed">保障中</span></div>
+      <div class="p3-card-header"><span class="p3-black-badge ed">财富黑卡 成长版</span><span style="font-size:12px;color:#fbe8c8" class="ed">解锁享福利 ＞</span></div>
+      <div class="p3-assets-row">
+        <div><div style="font-size:12px;color:#fbe8c8" class="ed">我的资产 (元) ＞ 👁</div><div class="p3-asset-num ed">52,411.64</div></div>
+        <div class="p3-yesterday-trigger" onclick="goPage(4)"><div style="font-size:12px;color:#fbe8c8" class="ed">昨日收益 ＞</div><div class="p3-yesterday-val ed">0.00</div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:#fbe8c8" class="ed">家庭保障 ＞</div><div class="p3-yesterday-val ed">2份</div></div>
+      </div>
+      <div class="p3-card-inner">
+        <div class="p3-three-money-header"><span>🐳 <span class="ed">三笔钱分布</span></span><span class="ed">去规划 ＞</span></div>
+        <div class="p3-dist-row">
+          <div class="p3-dist-cat ed">灵活取用</div>
+          <div class="p3-dist-cols">
+            <div class="p3-dist-item"><span class="ed">余额宝-可用 ＞</span><span class="p3-dist-val ed">920.93</span><span class="p3-dist-zero">0.00</span></div>
+            <div class="p3-dist-item"><span class="ed">余额宝-攒着 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
+            <div class="p3-dist-item"><span class="ed">余额及其他 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
+          </div>
+        </div>
+        <div class="p3-dist-row">
+          <div class="p3-dist-cat ed">投资增值</div>
+          <div class="p3-dist-cols">
+            <div class="p3-dist-item"><span class="ed">稳健理财 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
+            <div class="p3-dist-item" onclick="goPage(5)" style="cursor:pointer"><span class="ed">进阶-理财 ＞</span><span class="p3-dist-val ed">51,490.71</span><span class="p3-dist-zero">0.00</span></div>
+            <div class="p3-dist-item"><span class="ed">进阶-黄金 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
+          </div>
+        </div>
+        <div class="p3-dist-row">
+          <div class="p3-dist-cat ed">未来保障</div>
+          <div class="p3-dist-cols" style="justify-content:flex-start;gap:48px;">
+            <div class="p3-dist-item"><span class="ed">养老金 ＞</span><span class="p3-dist-val ed">待开启</span></div>
+            <div class="p3-dist-item"><span class="ed">人身保障 ＞</span><span class="p3-dist-val ed">0份保单</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="p3-advisor-card"><div class="p2-avatar">周</div><div class="p2-advisor-info"><div class="p2-advisor-name ed">财富黑卡理财师-周秀云</div><div class="p2-advisor-title ed">欢迎找我咨询理财相关建议</div></div><div class="p2-advisor-actions"><span>💬</span></div></div>
+    <div class="p3-sub-tabs"><span class="active ed">持仓分析</span><span class="ed">收益分析</span><span class="ed">投资机会</span><span class="ed">专属福利</span><span class="ed">保障分</span></div>
+    <div class="p3-chart-card">
+      <div class="p3-chart-title ed">您买过的产品历史月月正收益</div>
+      <div class="p3-bars"><div class="p3-bar" style="height:60%"></div><div class="p3-bar" style="height:58%"></div><div class="p3-bar" style="height:68%"></div><div class="p3-bar" style="height:85%"></div><div class="p3-bar" style="height:80%"></div><div class="p3-bar" style="height:72%"></div><div class="p3-bar" style="height:88%"></div><div class="p3-bar" style="height:76%"></div><div class="p3-bar" style="height:70%"></div><div class="p3-bar" style="height:84%"></div><div class="p3-bar" style="height:74%"></div><div class="p3-bar" style="height:32%"></div></div>
+      <div class="p3-chart-note ed">上图仅展示产品近期的收益数据</div>
+      <div class="p3-chart-footer"><span class="ed">国民养老30天</span><button class="p3-btn-blue ed">去看看</button></div>
+    </div>
+  </section>
+
+  <!-- ==================== 页4：收益明细 + 动态日历 ==================== -->
+  <section class="page" id="page4">
+    <div class="p4-top-blue">
+      <div class="p4-nav"><div class="top-nav-back" style="color:#fff" onclick="goPage(3)">＜</div><div class="p4-nav-tabs"><span class="ed">全部持有</span><span class="active ed">收益明细</span><span class="ed">交易记录</span></div><div style="font-size:18px">🎧</div></div>
+      <div class="p4-filter-row"><div class="p4-filter-pill ed">全部 ▽</div></div>
+    </div>
+    <div class="p4-card">
+      <div class="p4-overview-header"><span class="p4-overview-title ed">收益总览</span><div class="p4-time-tabs"><span class="ed">周</span><span class="ed">上月</span><span class="active ed">本年</span><span class="ed">去年</span></div></div>
+      <div class="p4-stats-row">
+        <div class="p4-stat-col"><span class="p4-stat-label ed">昨日收益(元)</span><span class="p4-stat-val ed">0.00</span></div>
+        <div class="p4-stat-col"><span class="p4-stat-label ed">本年收益(元)</span><span class="p4-stat-val big-green ed">-13,048.51</span></div>
+        <div class="p4-stat-col"><span class="p4-stat-label ed">收益率</span><span class="p4-stat-val big-green ed">-3.13%</span></div>
+      </div>
+      <div class="p4-report-pill"><div><span class="p4-report-tag ed">收益月报</span><span class="ed">你的收益报告已更新！</span></div><div class="p4-report-arrow">➔</div></div>
+      <div class="p4-compare-tabs"><span class="ed">跟市场对比</span><span class="active ed">跟财友对比</span></div>
+      <div class="p4-beat-row"><span style="font-size:24px">🧑‍💼</span><span class="p4-beat-text ed">本年收益率超过78.65%的同类财友</span></div>
+      <div class="p4-progress"><div class="p4-progress-pin"></div></div>
+      <div class="p4-compare-boxes">
+        <div class="p4-cbox"><div class="p4-cbox-title ed">我的持仓收益</div><div class="p4-cbox-sub ed">2%活钱+98%进阶</div><div class="p4-cbox-val green ed">-3.13%</div></div>
+        <div class="p4-cbox"><div class="p4-cbox-title ed">前5%财友平均收益</div><div class="p4-cbox-sub ed">100%进阶</div><div class="p4-cbox-val red ed">+8.92%</div></div>
+      </div>
+      <div class="p4-compare-note ed">你比同类前5%用户低12.05%，可看看他们的持仓板块配置，发现配置思路新灵感</div>
+      <div class="p4-btn-center"><button class="p4-btn-blue-pill ed">查看详情</button></div>
+      <div class="p4-collapse-text ed">收起 ⌃</div>
+    </div>
+
+    <div class="p4-card">
+      <div class="p4-calendar-header"><span class="p4-cal-title ed">收益日历</span><span class="p4-cal-banner ed">↗ 你本年这只基金最赚8730.97，去晒晒收益</span></div>
+      <div class="p4-cal-controls">
+        <div class="p4-cal-type">
+          <span class="p4-cal-pill active" onclick="setCalMode('day')">日</span>
+          <span class="p4-cal-pill" onclick="setCalMode('week')">周</span>
+          <span class="p4-cal-pill" onclick="setCalMode('month')">月</span>
+          <span class="p4-cal-pill" onclick="setCalMode('year')">年</span>
+        </div>
+        <div class="p4-cal-type"><span class="p4-cal-pill active">¥</span><span class="p4-cal-pill">%</span></div>
+      </div>
+
+      <div id="calYear" class="cal-view" style="display:none;">
+        <div class="p4-cal-month"><span>＜</span><span style="background:#e04c4c;color:#fff;padding:4px 18px;border-radius:8px;text-align:center;"><b>投资以来</b><br><small>+93970.83</small></span><span>＞</span></div>
+        <div class="cal-year-grid">
+          <div class="y-cell pink"><b>2018年</b><span class="red">+125.43</span></div>
+          <div class="y-cell pink"><b>2019年</b><span class="red">+5385.42</span></div>
+          <div class="y-cell pink"><b>2020年</b><span class="red">+12900.81</span></div>
+          <div class="y-cell pink"><b>2021年</b><span class="red">+16270.46</span></div>
+          <div class="y-cell pink"><b>2022年</b><span class="red">+3963.56</span></div>
+          <div class="y-cell pink"><b>2023年</b><span class="red">+19056.42</span></div>
+          <div class="y-cell greenbg"><b>2024年</b><span class="green">-1202.43</span></div>
+          <div class="y-cell pink"><b>2025年</b><span class="red">+50112.16</span></div>
+          <div class="y-cell greenbg"><b>本年</b><span class="green">-13048.51</span></div>
+        </div>
+        <div class="cal-note">年视图支持至2018年，加和可能不等于账户累计收益</div>
+      </div>
+
+      <div id="calMonth" class="cal-view" style="display:none;">
+        <div class="p4-cal-month"><span>＜</span><span>2026年</span><span>＞</span></div>
+        <div class="cal-month-grid">
+          <div class="m-cell pink"><b>1月</b><span class="red">+12981.01</span></div>
+          <div class="m-cell pink"><b>2月</b><span class="red">+543.52</span></div>
+          <div class="m-cell greenbg"><b>3月</b><span class="green">-15138.06</span></div>
+          <div class="m-cell pink"><b>4月</b><span class="red">+18497.56</span></div>
+          <div class="m-cell pink"><b>5月</b><span class="red">+893.60</span></div>
+          <div class="m-cell greenbg"><b>6月</b><span class="green">-2788.96</span></div>
+          <div class="m-cell greenbg"><b>7月</b><span class="green">-11997.36</span></div>
+          <div class="m-cell pink"><b>8月</b><span class="red">+737.10</span></div>
+          <div class="m-cell greenbg"><b>9月</b><span class="green">-4564.43</span></div>
+          <div class="m-cell greenbg"><b>10月</b><span class="green">-8008.69</span></div>
+          <div class="m-cell pink"><b>11月</b><span class="red">+308.33</span></div>
+          <div class="m-cell darkgreen"><b>本月</b><span>-4512.14</span></div>
+        </div>
+      </div>
+
+      <div id="calWeek" class="cal-view" style="display:none;">
+        <div class="p4-cal-month"><span>＜</span><span>2026年 12月</span><span>＞</span></div>
+        <div class="cal-week-grid">
+          <div class="w-cell greenbg"><b>11.30-12.06</b><span class="green">-1296.63</span></div>
+          <div class="w-cell pink"><b>12.07-12.13</b><span class="red">+33.84</span></div>
+          <div class="w-cell greenbg"><b>12.14-12.20</b><span class="green">-324.25</span></div>
+          <div class="w-cell greenbg"><b>12.21-12.27</b><span class="green">-1719.65</span></div>
+          <div class="w-cell graybg"><b>本周</b><span>0.00</span></div>
+        </div>
+      </div>
+
+      <div id="calDay" class="cal-view">
+        <div class="p4-cal-month"><span onclick="changeDayMonth(-1)" style="cursor:pointer;padding:0 10px;">＜</span><span id="dayMonthTitle">2026年 12月</span><span onclick="changeDayMonth(1)" style="cursor:pointer;padding:0 10px;">＞</span></div>
+        <div class="p4-week-row"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div class="p4-cal-grid" id="dayGrid"></div>
+      </div>
+
+      <div class="p4-detail-header"><span id="detailTitle" class="ed">当日收益明细 (2026.12.27)</span><span class="ed">盈亏排序 ⇅</span></div>
+      <div id="detailList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 页5：进阶理财（图4 偏股/持有） ==================== -->
+  <section class="page" id="page5">
+    <div class="p4-top-blue" style="background:linear-gradient(180deg,#1677ff,#3388ff);padding-bottom:20px;">
+      <div class="p4-nav"><div class="top-nav-back" style="color:#fff" onclick="goPage(3)">＜</div><div style="font-size:17px;font-weight:700;color:#fff" class="ed">进阶理财</div><div style="font-size:14px;color:#fff" class="ed">客服</div></div>
+      <div class="adv-top-tabs"><span class="ed">全部</span><span class="active ed">偏股</span><span class="ed">黄金</span></div>
+    </div>
+    <div class="adv-summary-card">
+      <div style="font-size:13px;color:#666" class="ed">总金额(元) 👁</div>
+      <div style="font-size:30px;font-weight:800;margin:6px 0 14px;" class="ed">51,207.98</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
+        <div><span class="red-tag ed">看分布</span><div style="font-size:12px;color:#888" class="ed">昨日收益(元) ＞</div><div style="font-size:16px;font-weight:700;color:#888" class="ed">0.00</div></div>
+        <div><div style="font-size:12px;color:#888" class="ed">持有收益(元)</div><div style="font-size:16px;font-weight:700;color:#00a854" class="ed">-33,462.33</div></div>
+        <div style="text-align:right;"><div style="font-size:12px;color:#888" class="ed">累计收益(元)</div><div style="font-size:16px;font-weight:700;color:#ff3b30" class="ed">+1,179.07</div></div>
+      </div>
+      <div style="text-align:center;margin-bottom:14px;"><span class="my-total-btn ed">我的总资产 ＞</span></div>
+      <div class="adv-three-ops">
+        <div onclick="goPage(4)"><div class="op-ic">📄</div><span class="ed">收益明细</span></div>
+        <div><div class="op-ic">🕒</div><span class="ed">交易记录</span></div>
+        <div><div class="op-ic">📊</div><span class="ed">清仓分析</span></div>
+      </div>
+    </div>
+    <div class="adv-hot-card">
+      <div style="font-size:12px;color:#1677ff;margin-bottom:6px" class="ed">🔥 市场热点</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:15px;font-weight:700" class="ed">券商利好！或迎增量资金</div><div style="font-size:12px;color:#888;margin-top:4px" class="ed">融资保证金比例降至80%</div></div>
+        <span class="adv-go-btn ed">去看看</span>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;padding:0 14px 8px;font-weight:700;"><span class="ed">我的持有</span><span style="font-size:13px;color:#666;font-weight:400;" class="ed">持仓金额 ⌄</span></div>
+    <div class="adv-hold-card">
+      <div style="font-weight:700;font-size:15px;" class="ed">天弘中证光伏产业指数C <span class="blue-mini ed">基金</span></div>
+      <div class="hold-cols">
+        <div><div class="h-l">金额</div><div class="h-v ed">42,918.34</div></div>
+        <div><div class="h-l">昨日收益</div><div class="h-v ed" style="color:#888">0.00</div></div>
+        <div style="text-align:right"><div class="h-l">持有收益/率</div><div class="h-v ed green">-27,559.10</div><div class="h-v ed green">-39.10%</div></div>
+      </div>
+      <div class="adv-tip-bar"><span class="ed">📊 光伏估值低位，盈利修复或提速</span><span class="adv-go-btn-sm ed">去看看</span></div>
+    </div>
+    <div class="adv-hold-card">
+      <div style="font-weight:700;font-size:15px;" class="ed">华夏恒生科技ETF联接(QDII)C <span class="blue-mini ed">基金</span></div>
+      <div class="hold-cols">
+        <div><div class="h-l">金额</div><div class="h-v ed">8,289.64</div></div>
+        <div><div class="h-l">昨日收益</div><div class="h-v ed" style="color:#888">0.00</div></div>
+        <div style="text-align:right"><div class="h-l">持有收益/率</div><div class="h-v ed green">-5,903.23</div><div class="h-v ed green">-41.59%</div></div>
+      </div>
+    </div>
+    <div class="adv-bottom-bar">
+      <div class="adv-b-item" onclick="goPage(6)"><span>🏪</span><span class="ed">市场</span></div>
+      <div class="adv-b-item active" onclick="goPage(5)"><span>💼</span><span class="ed">持有</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 页6：进阶理财市场（图5+图6合并） ==================== -->
+  <section class="page" id="page6">
+    <div class="mkt-hero">
+      <div class="p4-nav"><div class="top-nav-back" style="color:#fff" onclick="goPage(5)">＜</div><div style="font-size:17px;font-weight:700;color:#fff" class="ed">进阶理财</div><div style="width:30px"></div></div>
+      <div class="mkt-hero-row"><div class="sail-box">⛵</div><div class="mkt-hero-txt ed">波动是常态，<br>正确应对可以行稳致远</div></div>
+    </div>
+    <div class="mkt-robot-card">
+      <div class="robot-title ed">🤖 人形机器人商业化关键期</div>
+      <div class="robot-inner">
+        <div class="robot-sub ed">◆ 国内机器人供应链快速成熟 ◆</div>
+        <div class="robot-bars">
+          <div class="rb-box"><div class="rb-t ed">整机代工厂·日产能</div><div class="rb-line"><span style="width:80%;background:#8ab4ff"></span></div><div class="rb-n ed">240</div></div>
+          <div class="rb-box"><div class="rb-t ed">核心关节代工厂·日产能</div><div class="rb-line"><span style="width:90%;background:#ff8a80"></span></div><div class="rb-n ed">4,000</div></div>
+          <div class="rb-box"><div class="rb-t ed">一次通过良率</div><div class="rb-line"><span style="width:92%;background:#ff8a80"></span></div><div class="rb-n ed">97%</div></div>
+          <div class="rb-box"><div class="rb-t ed">累计 10,000 台</div><div class="rb-line"><span style="width:88%;background:#8ab4ff"></span></div><div class="rb-n ed">5,000台</div></div>
+        </div>
+        <div class="mkt-look-btn ed">去看看</div>
+      </div>
+    </div>
+    <div class="mkt-five-icons">
+      <div><span class="f-ic">📦</span><span class="ed">金选好基</span></div>
+      <div><span class="f-ic">🥧</span><span class="ed">金选配置</span></div>
+      <div><span class="f-ic">🏆</span><span class="ed">好品清单</span></div>
+      <div><span class="f-ic">📈</span><span class="ed">指数选基</span></div>
+      <div><span class="f-ic">📘</span><span class="ed">进阶指南</span></div>
+    </div>
+    <div class="mkt-track-card">
+      <div class="track-head"><div><div class="track-title ed">进阶远航:赛道投资</div><div class="track-sub ed">主要投资股票资产，可能面对20~40%波动率 ⓘ</div></div><div style="text-align:center">⛵<div style="font-size:11px" class="ed">远航秘籍</div></div></div>
+      <div class="track-tip"><span class="ed">高收益伴随高波动，通过 坚持定投 有效平滑波动，下跌时优化成本，上涨时捕捉收益</span><span class="adv-go-btn-sm ed">收起</span></div>
+      <div class="track-tabs"><div class="tt active"><b class="ed">布局全市场</b><div class="ed">多元均衡布局，风险分散</div></div><div class="tt"><b class="ed">聚焦行业</b><div class="ed">捕捉上涨机会，但风险增加</div></div></div>
+      <div class="track-body">
+        <div class="t-sec-title ed">指数基金 “被动跟踪代表全市场的指数”</div>
+        <div class="fund-item"><div class="f-name ed">易方达沪深300ETF联接A <span class="gold-tag ed">金选 指数基金</span></div><div class="f-nums"><div><b class="red ed">+22.16%</b><div class="ed">近三年涨跌幅</div></div><div><b class="ed">17.22%</b><div class="ed">近三年年化波动率</div></div></div></div>
+        <div class="fund-item"><div class="f-name ed">华泰柏瑞沪深300ETF联接A</div><div class="f-nums"><div><b class="red ed">+20.33%</b><div class="ed">近三年涨跌幅</div></div><div><b class="ed">16.98%</b><div class="ed">近三年年化波动率</div></div></div><div class="f-track ed">跟踪 沪深300 指数，跟踪误差1.61% ⓘ</div></div>
+        <div class="t-sec-title gold-bg ed">主动基金 “历史稳定跑赢大盘”</div>
+        <div class="fund-item"><div class="f-name ed">海富通欣利混合A <span class="gold-tag ed">金选 偏股低波</span></div><div class="f-nums"><div><b class="red ed">+40.00%</b><div class="ed">近三年涨跌幅</div></div><div><b class="ed">10.11%</b><div class="ed">近三年年化波动率</div></div></div><div class="f-track ed">近3年跑赢赛道 +23.54% ⓘ</div></div>
+        <div class="fund-item"><div class="f-name ed">华宝新飞跃灵活配置混合 <span class="gold-tag ed">金选 偏股低波</span></div><div class="f-nums"><div><b class="red ed">+26.01%</b><div class="ed">近三年涨跌幅</div></div><div><b class="ed">9.52%</b><div class="ed">近三年年化波动率</div></div></div><div class="f-track ed">近3年跑赢赛道 +9.56% ⓘ</div></div>
+        <div style="text-align:center;color:#888;font-size:12px;padding:8px 0;" class="ed">查看更多 ＞</div>
+      </div>
+    </div>
+    <div class="mkt-guide-card">
+      <div class="guide-head"><div style="font-size:19px;font-weight:800;color:#fff" class="ed">进阶指南</div><div style="font-size:12px;color:#d6e6ff" class="ed">学理财知识和掌握好方法，投资事半功倍</div></div>
+      <div class="guide-inner">
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px;"><span class="ed">精品小课堂</span><span style="color:#888;font-weight:400;font-size:12px" class="ed">更多 ＞</span></div>
+        <div class="guide-pills"><span class="active ed">选好品</span><span class="ed">会定投</span><span class="ed">懂配置</span><span class="ed">长期持有</span></div>
+        <div class="guide-lesson"><div class="gl-badge ed">用指标<br>辨好基</div><div style="flex:1"><div style="font-weight:700;font-size:14px" class="ed">第1课 如何通过指标辨好基？</div><div style="display:flex;justify-content:space-between;color:#999;font-size:12px;margin-top:6px;"><span class="ed">六大选基必看指标</span><span class="ed">45.89万人看过</span></div></div></div>
+      </div>
+    </div>
+    <div class="adv-bottom-bar">
+      <div class="adv-b-item active" onclick="goPage(6)"><span>🏪</span><span class="ed">市场</span></div>
+      <div class="adv-b-item" onclick="goPage(5)"><span>💼</span><span class="ed">持有</span></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  let isEditing = false;
+  let isLocked = !!localStorage.getItem('alipay_locked_v2');
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.ed').forEach((el, idx) => {
+      const saved = localStorage.getItem('ed_v2_' + idx);
+      if (saved !== null) el.innerHTML = saved;
+    });
+    if (isLocked) applyLockedUI();
+    renderDayCalendar(12);
+    document.getElementById('detailList').innerHTML = `
+      <div class="detail-row"><div><span class="ed">基金 | 天弘中证光伏产业指数C</span><span class="blue-mini">投资增值</span></div><b>0.00</b></div>
+      <div class="detail-row"><div><span class="ed">基金 | 华夏恒生科技ETF联接(QDII)C</span><span class="blue-mini">投资增值</span></div><b>0.00</b></div>
+      <div class="detail-row"><div><span class="ed">余额宝</span><span class="blue-mini" style="background:#fff2e6;color:#ff7a00">灵活取用</span></div><b>0.00</b></div>
+    `;
+  });
+
+  function toggleEdit() {
+    const btn = document.getElementById('fabEdit');
+    if (isLocked) { alert('已保存锁定，不可再更改！'); return; }
+    if (!isEditing) {
+      isEditing = true;
+      document.body.classList.add('editing');
+      document.querySelectorAll('.ed').forEach(el => el.setAttribute('contenteditable', 'true'));
+      btn.textContent = '💾 保存并锁定';
+      btn.classList.add('saving');
+    } else {
+      isEditing = false;
+      isLocked = true;
+      document.body.classList.remove('editing');
+      document.querySelectorAll('.ed').forEach((el, idx) => {
+        el.removeAttribute('contenteditable');
+        localStorage.setItem('ed_v2_' + idx, el.innerHTML);
+      });
+      localStorage.setItem('alipay_locked_v2', 'true');
+      applyLockedUI();
+    }
+  }
+
+  function applyLockedUI() {
+    const btn = document.getElementById('fabEdit');
+    btn.textContent = '🔒 已保存锁定';
+    btn.classList.remove('saving');
+    btn.classList.add('locked');
+    document.querySelectorAll('.ed').forEach(el => el.removeAttribute('contenteditable'));
+  }
+
+  function goPage(num) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const target = document.getElementById('page' + num);
+    if (target) { target.classList.add('active'); window.scrollTo(0, 0); }
+  }
+
+  let currentDayMonth = 12;
+
+  function setCalMode(mode) {
+    document.querySelectorAll('.p4-cal-controls .p4-cal-type:first-child .p4-cal-pill').forEach(el => {
+      el.classList.toggle('active', el.textContent.trim() === {day:'日',week:'周',month:'月',year:'年'}[mode]);
+    });
+    document.getElementById('calYear').style.display = mode === 'year' ? 'block' : 'none';
+    document.getElementById('calMonth').style.display = mode === 'month' ? 'block' : 'none';
+    document.getElementById('calWeek').style.display = mode === 'week' ? 'block' : 'none';
+    document.getElementById('calDay').style.display = mode === 'day' ? 'block' : 'none';
+
+    const detailTitle = document.getElementById('detailTitle');
+    if (mode === 'day') {
+      renderDayCalendar(currentDayMonth);
+      detailTitle.textContent = `当日收益明细 (2026.${currentDayMonth}.27)`;
+    } else if (mode === 'week') {
+      detailTitle.textContent = '当周收益明细 (12.28-01.03)';
+    } else if (mode === 'month') {
+      detailTitle.textContent = '当月收益明细 (2026.12)';
+    } else {
+      detailTitle.textContent = '收益明细 (投资以来)';
+    }
+  }
+
+  function changeDayMonth(delta) {
+    currentDayMonth += delta;
+    if (currentDayMonth > 12) currentDayMonth = 1;
+    if (currentDayMonth < 1) currentDayMonth = 12;
+    renderDayCalendar(currentDayMonth);
+    document.getElementById('detailTitle').textContent = `当日收益明细 (2026.${currentDayMonth}.27)`;
+  }
+
+  function renderDayCalendar(month) {
+    document.getElementById('dayMonthTitle').textContent = `2026年 ${month}月`;
+    const grid = document.getElementById('dayGrid');
+    const firstDay = new Date(2026, month - 1, 1).getDay();
+    const daysInMonth = new Date(2026, month, 0).getDate();
+
+    let html = '';
+    for (let i = 0; i < firstDay; i++) html += '<div></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const seed = (month * 7 + d * 13) % 10;
+      let cls = 'gray-cell', val = '0.00';
+      if (d % 6 === 0 || d % 6 === 5) { cls = 'gray-cell'; val = '0.00'; }
+      else if (seed % 2 === 0) { cls = 'green-cell'; val = '-' + (120 + seed * 95) + '.42'; }
+      else { cls = 'red-cell'; val = '+' + (110 + seed * 88) + '.16'; }
+      const styleMap = {
+        'green-cell': 'background:#e6f7ee;color:#00a854;',
+        'red-cell': 'background:#ffecec;color:#ff3b30;',
+        'gray-cell': 'background:#f5f5f7;color:#999;'
+      };
+      html += `<div class="p4-day-cell ${cls}" style="${styleMap[cls]}"><b>${d}</b><span>${val}</span></div>`;
+    }
+    grid.innerHTML = html;
+  }
+</script>
+</body>
+</html>
