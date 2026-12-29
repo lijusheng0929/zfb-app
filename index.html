@@ -2,25 +2,31 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="支付宝" />
+  <meta name="theme-color" content="#ff8200" />
   <title>支付宝</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-    body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#1a1a1a;display:flex;justify-content:center;color:#111;}
-    .app-shell{width:100%;max-width:414px;min-height:100vh;background:#f5f5f7;position:relative;overflow-x:hidden;box-shadow:0 0 30px rgba(0,0,0,.4);}
-    .page{display:none;min-height:100vh;padding-bottom:84px;background:#f5f5f7;position:relative;}
+    html,body{width:100%;height:100%;margin:0;padding:0;background:#f5f5f7;overflow-x:hidden;-webkit-text-size-adjust:100%;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#111;display:block;}
+    .app-shell{width:100%;max-width:100%;min-height:100vh;min-height:100dvh;background:#f5f5f7;position:relative;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom);}
+    .page{display:none;min-height:100vh;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom));background:#f5f5f7;position:relative;}
     .page.active{display:block;}
     .editing .ed{outline:1px dashed rgba(22,119,255,.7);background:rgba(22,119,255,.08);border-radius:3px;cursor:text;}
     .green{color:#00a854!important;}.red{color:#ff3b30!important;}
 
     /* 悬浮编辑按钮 */
-    .fab-edit{position:fixed;top:10px;right:10px;z-index:9999;border:none;border-radius:18px;padding:6px 12px;font-size:12px;font-weight:600;color:#fff;background:rgba(22,119,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;}
+    .fab-edit{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:9999;border:none;border-radius:18px;padding:6px 12px;font-size:12px;font-weight:600;color:#fff;background:rgba(22,119,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;}
     .fab-edit.saving{background:#ff5000;}
     .fab-edit.locked{background:rgba(0,0,0,.7);color:#ddd;}
 
-    /* ============ 页1：首页 ============ */
+    /* 页1：首页 */
     #page1{background:linear-gradient(180deg,#ff8200 0%,#ffa630 26%,#ffd08a 43%,#f5f5f7 60%);}
-    .p1-top{padding:18px 14px 0;color:#fff;}
+    .p1-top{padding:calc(14px + env(safe-area-inset-top)) 14px 0;color:#fff;}
     .p1-search-row{display:flex;align-items:center;gap:10px;margin-top:6px;}
     .p1-loc{display:flex;flex-direction:column;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;}
     .p1-loc span:last-child{font-size:11px;font-weight:400;opacity:.9;}
@@ -33,7 +39,6 @@
     .p1-actions{display:flex;justify-content:space-around;padding:16px 8px 10px;}
     .p1-act{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;position:relative;}
     .act-svg{width:34px;height:34px;}
-    .p1-promo-badge{position:absolute;top:-6px;right:2px;background:#ff2a2a;color:#fff;font-size:9px;padding:1px 4px;border-radius:6px;border:1px solid #fff;}
     .p1-red-dot{position:absolute;top:2px;right:6px;width:7px;height:7px;background:#ff2a2a;border-radius:50%;border:1px solid #fff;}
     .p1-banner{margin:4px 10px 10px;height:134px;background:linear-gradient(90deg,#fff5df,#ffe9c6,#fff5df);border-radius:14px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;}
     .p1-banner-left,.p1-banner-right{text-align:center;}
@@ -68,16 +73,16 @@
     .p1-seckill-box{height:60px;border-top:1px solid #f0f0f0;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;}
 
     /* 底部导航 */
-    .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:414px;height:62px;background:rgba(255,255,255,.96);border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;z-index:200;}
+    .tabbar{position:fixed;left:0;bottom:0;width:100%;height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(255,255,255,.97);border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;z-index:200;}
     .tab-item{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;color:#555;gap:2px;cursor:pointer;}
     .t-zhi{width:28px;height:28px;border-radius:50%;background:#1677ff;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;}
     .tab-svg{width:24px;height:24px;}
     .tab-icon-wrap{position:relative;}
     .tab-badge{position:absolute;top:-4px;right:-10px;background:#ff3b30;color:#fff;font-size:10px;padding:1px 5px;border-radius:10px;}
 
-    /* ============ 页2：理财 ============ */
+    /* 页2：理财 */
     #page2{background:linear-gradient(180deg,#f3dfc6 0%,#f7ead9 22%,#f5f5f7 42%);}
-    .p2-header{padding:18px 14px 0;display:flex;align-items:center;gap:8px;}
+    .p2-header{padding:calc(16px + env(safe-area-inset-top)) 14px 0;display:flex;align-items:center;gap:8px;}
     .p2-logo{width:26px;height:26px;border-radius:50%;background:#1677ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;}
     .p2-search{flex:1;height:34px;background:rgba(255,255,255,.85);border-radius:17px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:13px;}
     .p2-search-green{color:#00a854;font-weight:600;}
@@ -118,8 +123,8 @@
     .p2-xinxuan-tags{background:#f5f8ff;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;font-size:12px;color:#2b4c7e;font-weight:600;margin-bottom:10px;}
     .p2-xinxuan-desc{font-size:13px;color:#555;line-height:1.5;}
 
-    /* ============ 页3：总资产 ============ */
-    .top-nav-bar{height:48px;padding:10px 14px 0;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;}
+    /* 页3：总资产 */
+    .top-nav-bar{padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;}
     .top-nav-back{font-size:22px;cursor:pointer;}
     .top-nav-action{font-size:14px;font-weight:500;}
     .p3-card{margin:6px 12px 12px;background:linear-gradient(180deg,#9c6b3b,#c89660 18%,#8c5c2f);border-radius:16px;padding:12px;color:#fff;}
@@ -148,8 +153,8 @@
     .p3-chart-footer{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;}
     .p3-btn-blue{background:#1677ff;color:#fff;border:none;padding:6px 16px;border-radius:16px;font-size:13px;}
 
-    /* ============ 页4：收益明细 ============ */
-    .p4-top-blue{background:linear-gradient(180deg,#1677ff,#4da3ff 70%,#f5f5f7);padding-bottom:16px;color:#fff;}
+    /* 页4：收益明细 */
+    .p4-top-blue{background:linear-gradient(180deg,#1677ff,#4da3ff 70%,#f5f5f7);padding-top:env(safe-area-inset-top);padding-bottom:16px;color:#fff;}
     .p4-nav{height:46px;padding:8px 14px 0;display:flex;align-items:center;justify-content:space-between;}
     .p4-nav-tabs{display:flex;gap:18px;font-size:16px;}
     .p4-nav-tabs span{color:rgba(255,255,255,.75);}
@@ -165,7 +170,7 @@
     .p4-stat-col{display:flex;flex-direction:column;gap:4px;}
     .p4-stat-label{font-size:12px;color:#888;}
     .p4-stat-val{font-size:16px;font-weight:700;color:#666;}
-    .p4-stat-val.big-green{font-size:18px;color:#00a854;font-weight:800;}
+    .p4-stat-val.big-red{font-size:18px;color:#ff3b30;font-weight:800;}
     .p4-report-pill{background:linear-gradient(90deg,#e8f2ff,#f5f9ff);border:1px solid #d4e6ff;border-radius:20px;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:12px;}
     .p4-report-tag{background:#1677ff;color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;margin-right:6px;}
     .p4-report-arrow{width:22px;height:22px;border-radius:50%;background:#1677ff;color:#fff;display:flex;align-items:center;justify-content:center;}
@@ -206,15 +211,16 @@
     .p4-detail-header{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin:10px 0;}
     .detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f2f2f2;font-size:13px;}
 
-    /* ============ 页5：进阶理财（持有） ============ */
+    /* 页5：进阶理财（持有） */
+    .adv-hero{background:linear-gradient(180deg,#1677ff,#3388ff);padding-top:env(safe-area-inset-top);padding-bottom:22px;color:#fff;}
     .adv-top-tabs{display:flex;justify-content:center;gap:28px;font-size:15px;margin-top:6px;}
     .adv-top-tabs span{color:rgba(255,255,255,.8);}
     .adv-top-tabs .active{color:#fff;font-weight:700;border-bottom:3px solid #fff;padding-bottom:4px;}
-    .adv-summary-card{margin:-10px 12px 12px;background:#fff;border-radius:14px;padding:16px 14px;text-align:center;}
+    .adv-summary-card{margin:-12px 12px 12px;background:#fff;border-radius:14px;padding:16px 14px;text-align:center;position:relative;z-index:2;box-shadow:0 2px 10px rgba(0,0,0,.04);}
     .red-tag{background:#ff3b30;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;display:inline-block;margin-bottom:2px;}
     .my-total-btn{border:1px solid #ddd;border-radius:14px;padding:4px 12px;font-size:12px;color:#666;}
     .adv-three-ops{display:flex;justify-content:space-around;border-top:1px solid #f2f2f2;padding-top:12px;font-size:12px;}
-    .op-ic{font-size:20px;color:#1677ff;margin-bottom:4px;}
+    .op-svg{width:26px;height:26px;margin-bottom:4px;}
     .adv-hot-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:14px;}
     .adv-go-btn{border:1.5px solid #1677ff;color:#1677ff;border-radius:16px;padding:4px 12px;font-size:12px;}
     .adv-hold-card{margin:0 12px 12px;background:#fff;border-radius:14px;padding:14px;}
@@ -223,12 +229,13 @@
     .h-l{font-size:12px;color:#888;}.h-v{font-size:15px;font-weight:700;margin-top:2px;}
     .adv-tip-bar{background:#f2f7ff;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#2b4c7e;}
     .adv-go-btn-sm{background:#1677ff;color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;}
-    .adv-bottom-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:414px;height:56px;background:#fff;border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;z-index:200;}
-    .adv-b-item{display:flex;flex-direction:column;align-items:center;font-size:11px;color:#888;cursor:pointer;}
+    .adv-bottom-bar{position:fixed;left:0;bottom:0;width:100%;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid #eee;display:flex;justify-content:space-around;align-items:center;z-index:200;}
+    .adv-b-item{display:flex;flex-direction:column;align-items:center;font-size:11px;color:#888;cursor:pointer;gap:2px;}
     .adv-b-item.active{color:#1677ff;font-weight:700;}
+    .adv-b-svg{width:22px;height:22px;}
 
-    /* ============ 页6：进阶理财市场 ============ */
-    .mkt-hero{background:linear-gradient(180deg,#1677ff,#66b2ff);padding-bottom:28px;color:#fff;}
+    /* 页6：进阶理财市场 */
+    .mkt-hero{background:linear-gradient(180deg,#1677ff,#66b2ff);padding-top:env(safe-area-inset-top);padding-bottom:28px;color:#fff;}
     .mkt-hero-row{display:flex;align-items:center;gap:12px;padding:0 20px;}
     .sail-box{font-size:48px;}
     .mkt-hero-txt{font-size:18px;font-weight:700;line-height:1.4;}
@@ -289,7 +296,7 @@
       <div class="p1-actions">
         <div class="p1-act"><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M8 14V9a2 2 0 012-2h5M25 7h5a2 2 0 012 2v5M32 26v5a2 2 0 01-2 2h-5M15 33h-5a2 2 0 01-2-2v-5M7 20h26"/></svg><span class="ed">扫一扫</span></div>
         <div class="p1-act"><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6"><rect x="7" y="7" width="26" height="26" rx="5"/><path d="M15 13l5 7 5-7M20 20v9M14 22h12M14 26h12" stroke-linecap="round"/></svg><span class="ed">收付款</span></div>
-        <div class="p1-act"><span class="p1-promo-badge ed">优惠券</span><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M9 30L31 10 24 32l-7-8-8-2z"/></svg><span class="ed">出行</span></div>
+        <div class="p1-act"><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M9 30L31 10 24 32l-7-8-8-2z"/></svg><span class="ed">出行</span></div>
         <div class="p1-act"><span class="p1-red-dot"></span><svg class="act-svg" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.6"><rect x="7" y="10" width="26" height="20" rx="4"/><path d="M7 17h26M14 23h7" stroke-linecap="round"/></svg><span class="ed">卡包</span></div>
       </div>
     </div>
@@ -355,7 +362,7 @@
       <div class="p2-wallet-icon">¥</div>
     </div>
     <div class="p2-assets-row">
-      <div class="p2-asset-col"><div class="p2-asset-label"><span class="ed">总资产(元)</span> 👁 <span style="background:#e8d8c3;padding:1px 5px;border-radius:6px;font-size:10px;color:#7a5636;">🛡️ <span class="ed">保障中</span></span></div><div class="p2-main-amount ed" onclick="goPage(3)">52,411.64</div></div>
+      <div class="p2-asset-col"><div class="p2-asset-label"><span class="ed">总资产(元)</span> 👁 <span style="background:#e8d8c3;padding:1px 5px;border-radius:6px;font-size:10px;color:#7a5636;">🛡️ <span class="ed">保障中</span></span></div><div class="p2-main-amount ed" onclick="goPage(3)">61,207.98</div></div>
       <div class="p2-yesterday-box" onclick="goPage(3)"><div class="p2-asset-label ed">昨日收益</div><div class="p2-asset-value ed">0.00</div></div>
       <div class="p2-asset-col" style="align-items:flex-end;"><div class="p2-asset-label ed">家庭保障</div><div class="p2-asset-value ed">2份</div></div>
     </div>
@@ -409,7 +416,7 @@
       <div class="p3-top-shield">🛡️ <span class="ed">保障中</span></div>
       <div class="p3-card-header"><span class="p3-black-badge ed">财富黑卡 成长版</span><span style="font-size:12px;color:#fbe8c8" class="ed">解锁享福利 ＞</span></div>
       <div class="p3-assets-row">
-        <div><div style="font-size:12px;color:#fbe8c8" class="ed">我的资产 (元) ＞ 👁</div><div class="p3-asset-num ed">52,411.64</div></div>
+        <div><div style="font-size:12px;color:#fbe8c8" class="ed">我的资产 (元) ＞ 👁</div><div class="p3-asset-num ed">61,207.98</div></div>
         <div class="p3-yesterday-trigger" onclick="goPage(4)"><div style="font-size:12px;color:#fbe8c8" class="ed">昨日收益 ＞</div><div class="p3-yesterday-val ed">0.00</div></div>
         <div style="text-align:right"><div style="font-size:12px;color:#fbe8c8" class="ed">家庭保障 ＞</div><div class="p3-yesterday-val ed">2份</div></div>
       </div>
@@ -418,7 +425,7 @@
         <div class="p3-dist-row">
           <div class="p3-dist-cat ed">灵活取用</div>
           <div class="p3-dist-cols">
-            <div class="p3-dist-item"><span class="ed">余额宝-可用 ＞</span><span class="p3-dist-val ed">920.93</span><span class="p3-dist-zero">0.00</span></div>
+            <div class="p3-dist-item"><span class="ed">余额宝-可用 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
             <div class="p3-dist-item"><span class="ed">余额宝-攒着 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
             <div class="p3-dist-item"><span class="ed">余额及其他 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
           </div>
@@ -427,7 +434,7 @@
           <div class="p3-dist-cat ed">投资增值</div>
           <div class="p3-dist-cols">
             <div class="p3-dist-item"><span class="ed">稳健理财 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
-            <div class="p3-dist-item" onclick="goPage(5)" style="cursor:pointer"><span class="ed">进阶-理财 ＞</span><span class="p3-dist-val ed">51,490.71</span><span class="p3-dist-zero">0.00</span></div>
+            <div class="p3-dist-item" onclick="goPage(5)" style="cursor:pointer"><span class="ed">进阶-理财 ＞</span><span class="p3-dist-val ed">61,207.98</span><span class="p3-dist-zero">0.00</span></div>
             <div class="p3-dist-item"><span class="ed">进阶-黄金 ＞</span><span class="p3-dist-val ed">0.00</span><span class="p3-dist-zero">0.00</span></div>
           </div>
         </div>
@@ -450,7 +457,7 @@
     </div>
   </section>
 
-  <!-- ==================== 页4：收益明细 + 动态日历 ==================== -->
+  <!-- ==================== 页4：收益明细 + 联动日历 ==================== -->
   <section class="page" id="page4">
     <div class="p4-top-blue">
       <div class="p4-nav"><div class="top-nav-back" style="color:#fff" onclick="goPage(3)">＜</div><div class="p4-nav-tabs"><span class="ed">全部持有</span><span class="active ed">收益明细</span><span class="ed">交易记录</span></div><div style="font-size:18px">🎧</div></div>
@@ -460,18 +467,18 @@
       <div class="p4-overview-header"><span class="p4-overview-title ed">收益总览</span><div class="p4-time-tabs"><span class="ed">周</span><span class="ed">上月</span><span class="active ed">本年</span><span class="ed">去年</span></div></div>
       <div class="p4-stats-row">
         <div class="p4-stat-col"><span class="p4-stat-label ed">昨日收益(元)</span><span class="p4-stat-val ed">0.00</span></div>
-        <div class="p4-stat-col"><span class="p4-stat-label ed">本年收益(元)</span><span class="p4-stat-val big-green ed">-13,048.51</span></div>
-        <div class="p4-stat-col"><span class="p4-stat-label ed">收益率</span><span class="p4-stat-val big-green ed">-3.13%</span></div>
+        <div class="p4-stat-col"><span class="p4-stat-label ed">本年收益(元)</span><span class="p4-stat-val big-red ed">+2,179.01</span></div>
+        <div class="p4-stat-col"><span class="p4-stat-label ed">收益率</span><span class="p4-stat-val big-red ed">+3.56%</span></div>
       </div>
       <div class="p4-report-pill"><div><span class="p4-report-tag ed">收益月报</span><span class="ed">你的收益报告已更新！</span></div><div class="p4-report-arrow">➔</div></div>
       <div class="p4-compare-tabs"><span class="ed">跟市场对比</span><span class="active ed">跟财友对比</span></div>
       <div class="p4-beat-row"><span style="font-size:24px">🧑‍💼</span><span class="p4-beat-text ed">本年收益率超过78.65%的同类财友</span></div>
       <div class="p4-progress"><div class="p4-progress-pin"></div></div>
       <div class="p4-compare-boxes">
-        <div class="p4-cbox"><div class="p4-cbox-title ed">我的持仓收益</div><div class="p4-cbox-sub ed">2%活钱+98%进阶</div><div class="p4-cbox-val green ed">-3.13%</div></div>
+        <div class="p4-cbox"><div class="p4-cbox-title ed">我的持仓收益</div><div class="p4-cbox-sub ed">2%活钱+98%进阶</div><div class="p4-cbox-val red ed">+3.56%</div></div>
         <div class="p4-cbox"><div class="p4-cbox-title ed">前5%财友平均收益</div><div class="p4-cbox-sub ed">100%进阶</div><div class="p4-cbox-val red ed">+8.92%</div></div>
       </div>
-      <div class="p4-compare-note ed">你比同类前5%用户低12.05%，可看看他们的持仓板块配置，发现配置思路新灵感</div>
+      <div class="p4-compare-note ed">你比同类前5%用户低5.36%，可看看他们的持仓板块配置，发现配置思路新灵感</div>
       <div class="p4-btn-center"><button class="p4-btn-blue-pill ed">查看详情</button></div>
       <div class="p4-collapse-text ed">收起 ⌃</div>
     </div>
@@ -480,16 +487,17 @@
       <div class="p4-calendar-header"><span class="p4-cal-title ed">收益日历</span><span class="p4-cal-banner ed">↗ 你本年这只基金最赚8730.97，去晒晒收益</span></div>
       <div class="p4-cal-controls">
         <div class="p4-cal-type">
-          <span class="p4-cal-pill active" onclick="setCalMode('day')">日</span>
-          <span class="p4-cal-pill" onclick="setCalMode('week')">周</span>
-          <span class="p4-cal-pill" onclick="setCalMode('month')">月</span>
-          <span class="p4-cal-pill" onclick="setCalMode('year')">年</span>
+          <span class="p4-cal-pill active" data-mode="day" onclick="setCalMode('day')">日</span>
+          <span class="p4-cal-pill" data-mode="week" onclick="setCalMode('week')">周</span>
+          <span class="p4-cal-pill" data-mode="month" onclick="setCalMode('month')">月</span>
+          <span class="p4-cal-pill" data-mode="year" onclick="setCalMode('year')">年</span>
         </div>
         <div class="p4-cal-type"><span class="p4-cal-pill active">¥</span><span class="p4-cal-pill">%</span></div>
       </div>
 
+      <!-- 年视图 -->
       <div id="calYear" class="cal-view" style="display:none;">
-        <div class="p4-cal-month"><span>＜</span><span style="background:#e04c4c;color:#fff;padding:4px 18px;border-radius:8px;text-align:center;"><b>投资以来</b><br><small>+93970.83</small></span><span>＞</span></div>
+        <div class="p4-cal-month"><span>＜</span><span style="background:#e04c4c;color:#fff;padding:4px 18px;border-radius:8px;text-align:center;"><b>投资以来</b><br><small>+108,790.84</small></span><span>＞</span></div>
         <div class="cal-year-grid">
           <div class="y-cell pink"><b>2018年</b><span class="red">+125.43</span></div>
           <div class="y-cell pink"><b>2019年</b><span class="red">+5385.42</span></div>
@@ -499,70 +507,82 @@
           <div class="y-cell pink"><b>2023年</b><span class="red">+19056.42</span></div>
           <div class="y-cell greenbg"><b>2024年</b><span class="green">-1202.43</span></div>
           <div class="y-cell pink"><b>2025年</b><span class="red">+50112.16</span></div>
-          <div class="y-cell greenbg"><b>本年</b><span class="green">-13048.51</span></div>
+          <div class="y-cell pink"><b>本年</b><span class="red">+2179.01</span></div>
         </div>
         <div class="cal-note">年视图支持至2018年，加和可能不等于账户累计收益</div>
       </div>
 
+      <!-- 月视图 -->
       <div id="calMonth" class="cal-view" style="display:none;">
         <div class="p4-cal-month"><span>＜</span><span>2026年</span><span>＞</span></div>
         <div class="cal-month-grid">
-          <div class="m-cell pink"><b>1月</b><span class="red">+12981.01</span></div>
+          <div class="m-cell pink"><b>1月</b><span class="red">+1281.01</span></div>
           <div class="m-cell pink"><b>2月</b><span class="red">+543.52</span></div>
-          <div class="m-cell greenbg"><b>3月</b><span class="green">-15138.06</span></div>
-          <div class="m-cell pink"><b>4月</b><span class="red">+18497.56</span></div>
+          <div class="m-cell greenbg"><b>3月</b><span class="green">-1138.06</span></div>
+          <div class="m-cell pink"><b>4月</b><span class="red">+3125.09</span></div>
           <div class="m-cell pink"><b>5月</b><span class="red">+893.60</span></div>
-          <div class="m-cell greenbg"><b>6月</b><span class="green">-2788.96</span></div>
-          <div class="m-cell greenbg"><b>7月</b><span class="green">-11997.36</span></div>
+          <div class="m-cell greenbg"><b>6月</b><span class="green">-788.96</span></div>
+          <div class="m-cell greenbg"><b>7月</b><span class="green">-997.36</span></div>
           <div class="m-cell pink"><b>8月</b><span class="red">+737.10</span></div>
-          <div class="m-cell greenbg"><b>9月</b><span class="green">-4564.43</span></div>
-          <div class="m-cell greenbg"><b>10月</b><span class="green">-8008.69</span></div>
+          <div class="m-cell greenbg"><b>9月</b><span class="green">-464.43</span></div>
+          <div class="m-cell greenbg"><b>10月</b><span class="green">-808.69</span></div>
           <div class="m-cell pink"><b>11月</b><span class="red">+308.33</span></div>
-          <div class="m-cell darkgreen"><b>本月</b><span>-4512.14</span></div>
+          <div class="m-cell darkgreen"><b>本月</b><span>-512.14</span></div>
         </div>
       </div>
 
+      <!-- 周视图 -->
       <div id="calWeek" class="cal-view" style="display:none;">
         <div class="p4-cal-month"><span>＜</span><span>2026年 12月</span><span>＞</span></div>
         <div class="cal-week-grid">
-          <div class="w-cell greenbg"><b>11.30-12.06</b><span class="green">-1296.63</span></div>
-          <div class="w-cell pink"><b>12.07-12.13</b><span class="red">+33.84</span></div>
-          <div class="w-cell greenbg"><b>12.14-12.20</b><span class="green">-324.25</span></div>
-          <div class="w-cell greenbg"><b>12.21-12.27</b><span class="green">-1719.65</span></div>
+          <div class="w-cell greenbg"><b>11.30-12.06</b><span class="green">-296.63</span></div>
+          <div class="w-cell pink"><b>12.07-12.13</b><span class="red">+433.84</span></div>
+          <div class="w-cell greenbg"><b>12.14-12.20</b><span class="green">-124.25</span></div>
+          <div class="w-cell greenbg"><b>12.21-12.27</b><span class="green">-525.10</span></div>
           <div class="w-cell graybg"><b>本周</b><span>0.00</span></div>
         </div>
       </div>
 
+      <!-- 日视图 -->
       <div id="calDay" class="cal-view">
         <div class="p4-cal-month"><span onclick="changeDayMonth(-1)" style="cursor:pointer;padding:0 10px;">＜</span><span id="dayMonthTitle">2026年 12月</span><span onclick="changeDayMonth(1)" style="cursor:pointer;padding:0 10px;">＞</span></div>
         <div class="p4-week-row"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
         <div class="p4-cal-grid" id="dayGrid"></div>
       </div>
 
-      <div class="p4-detail-header"><span id="detailTitle" class="ed">当日收益明细 (2026.12.27)</span><span class="ed">盈亏排序 ⇅</span></div>
+      <div class="p4-detail-header"><span id="detailTitle" class="ed">当日收益明细 (2026.12.25)</span><span class="ed">盈亏排序 ⇅</span></div>
       <div id="detailList"></div>
     </div>
   </section>
 
-  <!-- ==================== 页5：进阶理财（图4 偏股/持有） ==================== -->
+  <!-- ==================== 页5：进阶理财（持有） ==================== -->
   <section class="page" id="page5">
-    <div class="p4-top-blue" style="background:linear-gradient(180deg,#1677ff,#3388ff);padding-bottom:20px;">
+    <div class="adv-hero">
       <div class="p4-nav"><div class="top-nav-back" style="color:#fff" onclick="goPage(3)">＜</div><div style="font-size:17px;font-weight:700;color:#fff" class="ed">进阶理财</div><div style="font-size:14px;color:#fff" class="ed">客服</div></div>
       <div class="adv-top-tabs"><span class="ed">全部</span><span class="active ed">偏股</span><span class="ed">黄金</span></div>
     </div>
     <div class="adv-summary-card">
       <div style="font-size:13px;color:#666" class="ed">总金额(元) 👁</div>
-      <div style="font-size:30px;font-weight:800;margin:6px 0 14px;" class="ed">51,207.98</div>
+      <div style="font-size:30px;font-weight:800;margin:6px 0 14px;" class="ed">61,207.98</div>
       <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
         <div><span class="red-tag ed">看分布</span><div style="font-size:12px;color:#888" class="ed">昨日收益(元) ＞</div><div style="font-size:16px;font-weight:700;color:#888" class="ed">0.00</div></div>
-        <div><div style="font-size:12px;color:#888" class="ed">持有收益(元)</div><div style="font-size:16px;font-weight:700;color:#00a854" class="ed">-33,462.33</div></div>
-        <div style="text-align:right;"><div style="font-size:12px;color:#888" class="ed">累计收益(元)</div><div style="font-size:16px;font-weight:700;color:#ff3b30" class="ed">+1,179.07</div></div>
+        <div><div style="font-size:12px;color:#888" class="ed">持有收益(元)</div><div style="font-size:16px;font-weight:700;color:#ff3b30" class="ed">+3,462.00</div></div>
+        <div style="text-align:right;"><div style="font-size:12px;color:#888" class="ed">累计收益(元)</div><div style="font-size:16px;font-weight:700;color:#ff3b30" class="ed">+2,179.01</div></div>
       </div>
       <div style="text-align:center;margin-bottom:14px;"><span class="my-total-btn ed">我的总资产 ＞</span></div>
       <div class="adv-three-ops">
-        <div onclick="goPage(4)"><div class="op-ic">📄</div><span class="ed">收益明细</span></div>
-        <div><div class="op-ic">🕒</div><span class="ed">交易记录</span></div>
-        <div><div class="op-ic">📊</div><span class="ed">清仓分析</span></div>
+        <div onclick="goPage(4)">
+          <svg class="op-svg" viewBox="0 0 32 32"><rect x="6" y="5" width="20" height="22" rx="3" fill="none" stroke="#1677ff" stroke-width="2"/><path d="M10 12h12M10 17h12M10 22h8" stroke="#1677ff" stroke-width="2" stroke-linecap="round"/></svg>
+          <div class="ed">收益明细</div>
+        </div>
+        <div>
+          <svg class="op-svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="#1677ff" stroke-width="2"/><path d="M16 10v6l4 3" stroke="#1677ff" stroke-width="2" stroke-linecap="round"/></svg>
+          <div class="ed">交易记录</div>
+        </div>
+        <div>
+          <svg class="op-svg" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="20" rx="3" fill="none" stroke="#1677ff" stroke-width="2"/><path d="M9 20l5-5 4 3 6-7" stroke="#1677ff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <div class="ed">清仓分析</div>
+        </div>
       </div>
     </div>
     <div class="adv-hot-card">
@@ -576,27 +596,33 @@
     <div class="adv-hold-card">
       <div style="font-weight:700;font-size:15px;" class="ed">天弘中证光伏产业指数C <span class="blue-mini ed">基金</span></div>
       <div class="hold-cols">
-        <div><div class="h-l">金额</div><div class="h-v ed">42,918.34</div></div>
+        <div><div class="h-l">金额</div><div class="h-v ed">51,299.22</div></div>
         <div><div class="h-l">昨日收益</div><div class="h-v ed" style="color:#888">0.00</div></div>
-        <div style="text-align:right"><div class="h-l">持有收益/率</div><div class="h-v ed green">-27,559.10</div><div class="h-v ed green">-39.10%</div></div>
+        <div style="text-align:right"><div class="h-l">持有收益/率</div><div class="h-v ed red">+1,826.10</div><div class="h-v ed red">+3.69%</div></div>
       </div>
       <div class="adv-tip-bar"><span class="ed">📊 光伏估值低位，盈利修复或提速</span><span class="adv-go-btn-sm ed">去看看</span></div>
     </div>
     <div class="adv-hold-card">
       <div style="font-weight:700;font-size:15px;" class="ed">华夏恒生科技ETF联接(QDII)C <span class="blue-mini ed">基金</span></div>
       <div class="hold-cols">
-        <div><div class="h-l">金额</div><div class="h-v ed">8,289.64</div></div>
+        <div><div class="h-l">金额</div><div class="h-v ed">9,908.76</div></div>
         <div><div class="h-l">昨日收益</div><div class="h-v ed" style="color:#888">0.00</div></div>
-        <div style="text-align:right"><div class="h-l">持有收益/率</div><div class="h-v ed green">-5,903.23</div><div class="h-v ed green">-41.59%</div></div>
+        <div style="text-align:right"><div class="h-l">持有收益/率</div><div class="h-v ed red">+352.91</div><div class="h-v ed red">+3.69%</div></div>
       </div>
     </div>
     <div class="adv-bottom-bar">
-      <div class="adv-b-item" onclick="goPage(6)"><span>🏪</span><span class="ed">市场</span></div>
-      <div class="adv-b-item active" onclick="goPage(5)"><span>💼</span><span class="ed">持有</span></div>
+      <div class="adv-b-item" onclick="goPage(6)">
+        <svg class="adv-b-svg" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8"><path d="M3 9l1.5-4.5h15L21 9M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9M3 9h18M8 14h8"/></svg>
+        <span class="ed">市场</span>
+      </div>
+      <div class="adv-b-item active" onclick="goPage(5)">
+        <svg class="adv-b-svg" viewBox="0 0 24 24" fill="#1677ff"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7zm3 2v6h3V9H7zm5 0v6h5V9h-5z"/></svg>
+        <span class="ed">持有</span>
+      </div>
     </div>
   </section>
 
-  <!-- ==================== 页6：进阶理财市场（图5+图6合并） ==================== -->
+  <!-- ==================== 页6：进阶理财市场 ==================== -->
   <section class="page" id="page6">
     <div class="mkt-hero">
       <div class="p4-nav"><div class="top-nav-back" style="color:#fff" onclick="goPage(5)">＜</div><div style="font-size:17px;font-weight:700;color:#fff" class="ed">进阶理财</div><div style="width:30px"></div></div>
@@ -645,19 +671,47 @@
       </div>
     </div>
     <div class="adv-bottom-bar">
-      <div class="adv-b-item active" onclick="goPage(6)"><span>🏪</span><span class="ed">市场</span></div>
-      <div class="adv-b-item" onclick="goPage(5)"><span>💼</span><span class="ed">持有</span></div>
+      <div class="adv-b-item active" onclick="goPage(6)">
+        <svg class="adv-b-svg" viewBox="0 0 24 24" fill="#1677ff"><path d="M3 9l1.5-4.5h15L21 9v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9zm5 5h8v2H8v-2z"/></svg>
+        <span class="ed">市场</span>
+      </div>
+      <div class="adv-b-item" onclick="goPage(5)">
+        <svg class="adv-b-svg" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7zm3 2v6h3V9H7zm5 0v6h5V9h-5z"/></svg>
+        <span class="ed">持有</span>
+      </div>
     </div>
   </section>
 </div>
 
 <script>
   let isEditing = false;
-  let isLocked = !!localStorage.getItem('alipay_locked_v2');
+  let isLocked = !!localStorage.getItem('alipay_locked_v3');
+  let currentDayMonth = 12;
+  let calMode = 'day';
+
+  // 2026年法定节假日（A股休市）
+  const holidays2026 = [
+    '2026-01-01','2026-01-02','2026-01-03',
+    '2026-02-15','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20','2026-02-21','2026-02-22','2026-02-23',
+    '2026-04-04','2026-04-05','2026-04-06',
+    '2026-05-01','2026-05-02','2026-05-03','2026-05-04','2026-05-05',
+    '2026-06-19','2026-06-20','2026-06-21',
+    '2026-09-25','2026-09-26','2026-09-27',
+    '2026-10-01','2026-10-02','2026-10-03','2026-10-04','2026-10-05','2026-10-06','2026-10-07'
+  ];
+
+  // 2026年12月精确日收益（与周、月完全联动）
+  const dec2026Data = {
+    1:'+216.45', 2:'-120.42', 3:'+374.16', 4:'-766.82', 5:'0.00', 6:'0.00',
+    7:'+550.16', 8:'-280.42', 9:'+498.16', 10:'-500.42', 11:'+166.36', 12:'0.00', 13:'0.00',
+    14:'+374.16', 15:'-690.42', 16:'+302.16', 17:'-410.15', 18:'+300.00', 19:'0.00', 20:'0.00',
+    21:'+226.16', 22:'-320.42', 23:'-210.42', 24:'+50.00', 25:'-270.42', 26:'0.00', 27:'0.00',
+    28:'0.00', 29:'0.00', 30:'0.00', 31:'0.00'
+  };
 
   window.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.ed').forEach((el, idx) => {
-      const saved = localStorage.getItem('ed_v2_' + idx);
+      const saved = localStorage.getItem('ed_v3_' + idx);
       if (saved !== null) el.innerHTML = saved;
     });
     if (isLocked) applyLockedUI();
@@ -684,9 +738,9 @@
       document.body.classList.remove('editing');
       document.querySelectorAll('.ed').forEach((el, idx) => {
         el.removeAttribute('contenteditable');
-        localStorage.setItem('ed_v2_' + idx, el.innerHTML);
+        localStorage.setItem('ed_v3_' + idx, el.innerHTML);
       });
-      localStorage.setItem('alipay_locked_v2', 'true');
+      localStorage.setItem('alipay_locked_v3', 'true');
       applyLockedUI();
     }
   }
@@ -705,11 +759,10 @@
     if (target) { target.classList.add('active'); window.scrollTo(0, 0); }
   }
 
-  let currentDayMonth = 12;
-
   function setCalMode(mode) {
-    document.querySelectorAll('.p4-cal-controls .p4-cal-type:first-child .p4-cal-pill').forEach(el => {
-      el.classList.toggle('active', el.textContent.trim() === {day:'日',week:'周',month:'月',year:'年'}[mode]);
+    calMode = mode;
+    document.querySelectorAll('.p4-cal-pill[data-mode]').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-mode') === mode);
     });
     document.getElementById('calYear').style.display = mode === 'year' ? 'block' : 'none';
     document.getElementById('calMonth').style.display = mode === 'month' ? 'block' : 'none';
@@ -719,7 +772,7 @@
     const detailTitle = document.getElementById('detailTitle');
     if (mode === 'day') {
       renderDayCalendar(currentDayMonth);
-      detailTitle.textContent = `当日收益明细 (2026.${currentDayMonth}.27)`;
+      detailTitle.textContent = currentDayMonth === 12 ? '当日收益明细 (2026.12.25)' : `当日收益明细 (2026.${currentDayMonth}.15)`;
     } else if (mode === 'week') {
       detailTitle.textContent = '当周收益明细 (12.28-01.03)';
     } else if (mode === 'month') {
@@ -734,7 +787,15 @@
     if (currentDayMonth > 12) currentDayMonth = 1;
     if (currentDayMonth < 1) currentDayMonth = 12;
     renderDayCalendar(currentDayMonth);
-    document.getElementById('detailTitle').textContent = `当日收益明细 (2026.${currentDayMonth}.27)`;
+    document.getElementById('detailTitle').textContent = currentDayMonth === 12 ? '当日收益明细 (2026.12.25)' : `当日收益明细 (2026.${currentDayMonth}.15)`;
+  }
+
+  function isTradingDay(y, m, d) {
+    const date = new Date(y, m - 1, d);
+    const day = date.getDay();
+    if (day === 0 || day === 6) return false;
+    const str = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    return !holidays2026.includes(str);
   }
 
   function renderDayCalendar(month) {
@@ -746,17 +807,26 @@
     let html = '';
     for (let i = 0; i < firstDay; i++) html += '<div></div>';
     for (let d = 1; d <= daysInMonth; d++) {
-      const seed = (month * 7 + d * 13) % 10;
-      let cls = 'gray-cell', val = '0.00';
-      if (d % 6 === 0 || d % 6 === 5) { cls = 'gray-cell'; val = '0.00'; }
-      else if (seed % 2 === 0) { cls = 'green-cell'; val = '-' + (120 + seed * 95) + '.42'; }
-      else { cls = 'red-cell'; val = '+' + (110 + seed * 88) + '.16'; }
-      const styleMap = {
-        'green-cell': 'background:#e6f7ee;color:#00a854;',
-        'red-cell': 'background:#ffecec;color:#ff3b30;',
-        'gray-cell': 'background:#f5f5f7;color:#999;'
-      };
-      html += `<div class="p4-day-cell ${cls}" style="${styleMap[cls]}"><b>${d}</b><span>${val}</span></div>`;
+      let val = '0.00';
+      let bg = '#f5f5f7', color = '#999';
+      const trading = isTradingDay(2026, month, d);
+      if (!trading) {
+        val = '0.00'; bg = '#f5f5f7'; color = '#999';
+      } else if (month === 12) {
+        val = dec2026Data[d] || '0.00';
+        if (val === '0.00') { bg = '#f5f5f7'; color = '#999'; }
+        else if (val.startsWith('-')) { bg = '#e6f7ee'; color = '#00a854'; }
+        else { bg = '#ffecec'; color = '#ff3b30'; }
+      } else {
+        const seed = (month * 7 + d * 13) % 10;
+        if (seed % 2 === 0) {
+          val = '-' + (120 + seed * 65) + '.42'; bg = '#e6f7ee'; color = '#00a854';
+        } else {
+          val = '+' + (110 + seed * 58) + '.16'; bg = '#ffecec'; color = '#ff3b30';
+        }
+      }
+      const isToday = (month === 12 && d === 25);
+      html += `<div class="p4-day-cell" style="background:${bg};color:${color};${isToday ? 'outline:2px solid #1677ff;' : ''}"><b>${d}</b><span>${val}</span></div>`;
     }
     grid.innerHTML = html;
   }
