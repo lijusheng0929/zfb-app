@@ -1218,7 +1218,7 @@
 
   function toggleEdit() {
     const btn = document.getElementById('fabEdit');
-    if (isLocked) { alert('已保存锁定，不可再更改！'); return; }
+    if (isLocked) { alert('当前页面数据已保存并锁定！'); return; }
     if (!isEditing) {
       isEditing = true;
       document.body.classList.add('editing');
