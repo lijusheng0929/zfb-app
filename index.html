@@ -2037,7 +2037,6 @@
       document.getElementById('detailTitle').textContent = `当周收益明细 (${w.label})`;
       renderDetailRows(w.sum);
     } else if (mode === 'month') {
-      const hist = [125.43,5385.42,12900.81,16270.46,3963.56,19056.42,-1202.43,50112.16];
       renderDetailRows(hist.reduce((a,b)=>a+b,0) + yearProfit());
     }
   };
