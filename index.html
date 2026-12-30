@@ -2107,5 +2107,74 @@
   });
 })();
 </script>
+  <script>
+(function () {
+  const SAVED_KEY = 'edit_content_hidden_v1';
+  const EDIT_TEXT = '编辑内容';
+  const SAVE_TEXTS = ['保存', '完成', '确定'];
+
+  // 找到“编辑内容”蓝色按钮并隐藏
+  function hideEditButton() {
+    if (localStorage.getItem(SAVED_KEY) !== '1') return;
+
+    document.querySelectorAll('button, a, div, span').forEach(function (el) {
+      if (!el.textContent || !el.textContent.includes(EDIT_TEXT)) return;
+      if (el.children.length > 0) return; // 只找最内层文字
+
+      let cur = el;
+      let btn = null;
+
+      // 往上找最多4层，找到蓝色按钮本身
+      for (let i = 0; i < 4 && cur && cur !== document.body; i++) {
+        const style = getComputedStyle(cur);
+        if (
+          cur.tagName === 'BUTTON' ||
+          cur.tagName === 'A' ||
+          style.cursor === 'pointer' ||
+          (style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)')
+        ) {
+          btn = cur;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+
+      if (!btn) btn = el.parentElement;
+      if (btn) btn.style.setProperty('display', 'none', 'important');
+    });
+  }
+
+  hideEditButton();
+
+  // 记录是否点过“编辑内容”
+  let openedEdit = false;
+
+  // 监听点击
+  document.addEventListener('click', function (e) {
+    const target = e.target;
+    const text = (target && target.textContent ? target.textContent : '').trim();
+
+    if (text.includes(EDIT_TEXT)) {
+      openedEdit = true;
+    }
+
+    if (openedEdit && SAVE_TEXTS.some(function (t) { return text.includes(t); })) {
+      // 延迟一下，等原来的保存逻辑先执行完
+      setTimeout(function () {
+        localStorage.setItem(SAVED_KEY, '1');
+        hideEditButton();
+        openedEdit = false;
+      }, 150);
+    }
+  }, true);
+
+  // 防止页面刷新或重新渲染后按钮又冒出来
+  let timer = null;
+  new MutationObserver(function () {
+    clearTimeout(timer);
+    timer = setTimeout(hideEditButton, 100);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
