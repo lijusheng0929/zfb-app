@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-title" content="支付宝" />
   <meta name="theme-color" content="#ff8200" />
   <title>支付宝</title>
+    <link rel="icon" id="favIcon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231677ff'/%3E%3Ctext x='90' y='128' text-anchor='middle' font-family='PingFang SC,Microsoft YaHei,Arial,sans-serif' font-size='132' font-weight='700' fill='%23ffffff'%3E%E6%94%AF%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" id="appleIcon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231677ff'/%3E%3Ctext x='90' y='128' text-anchor='middle' font-family='PingFang SC,Microsoft YaHei,Arial,sans-serif' font-size='132' font-weight='700' fill='%23ffffff'%3E%E6%94%AF%3C/text%3E%3C/svg%3E">
   <style>
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
     html,body{width:100%;min-height:100%;margin:0;padding:0;background:#f5f5f7;overflow-x:hidden;-webkit-text-size-adjust:100%;}
@@ -17,6 +19,7 @@
     .page{display:none;min-height:100vh;min-height:100dvh;padding-bottom:calc(64px + env(safe-area-inset-bottom));background:#f5f5f7;position:relative;}
     .page.active{display:block;}
     .editing .ed{outline:1px dashed rgba(22,119,255,.75);background:rgba(22,119,255,.07);border-radius:3px;cursor:text;}
+    .editing .ed[data-derived]{outline:none!important;background:transparent!important;cursor:default;}
     .green{color:#00a854!important;}.red{color:#ff3b30!important;}
 
     /* 悬浮编辑按钮 */
@@ -1471,4 +1474,638 @@
     grid.innerHTML = html;
   }
 </script>
+  <script id="linker">
+(function(){
+  /* ===== 唯一数据源 ===== */
+  const state = {
+    balance: { amount: 920.93, yesterday: 0.03, cumulative: 9763.32 },
+    funds: [
+      { amount: 51299.22, yesterday: 286.53, holdProfit: 1826.10 },
+      { amount: 9908.76,  yesterday: -147.12, holdProfit: 352.91 }
+    ],
+    guarantee: { count: 2, policies: 0 }
+  };
+
+  /* ===== 让 12 月日收益 + 5 月月收益自洽 ===== */
+  dec2026Data[18] = '+179.95';   // 12 月日之和 = 2416.62
+  monthTargets[5]  = 910.85;      // 12 月之和 = 2179.01
+
+  /* ===== 派生计算 ===== */
+  const totalAssets      = () => state.balance.amount + state.funds[0].amount + state.funds[1].amount;
+  const totalYesterday   = () => state.balance.yesterday + state.funds[0].yesterday + state.funds[1].yesterday;
+  const advancedTotal    = () => state.funds[0].amount + state.funds[1].amount;
+  const advancedYesterday= () => state.funds[0].yesterday + state.funds[1].yesterday;
+  const holdTotal        = () => state.funds[0].holdProfit + state.funds[1].holdProfit;
+  const yearProfit       = () => { let s = 0; for (let i = 1; i <= 12; i++) s += Number(monthTargets[i] || 0); return s; };
+  const shareOf          = v => { const t = totalAssets(); return t ? (v/t*100).toFixed(2)+'%' : '0.00%'; };
+  const rateOf           = f => { const c = f.amount - f.holdProfit; return c ? f.holdProfit/c*100 : 0; };
+
+  const money   = n => Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const signed  = n => (n >= 0 ? '+' : '') + money(n);
+  const colorOf = n => n > 0.004 ? 'red' : n < -0.004 ? 'green' : '';
+  const pctText = n => (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+
+  /* ===== 模型解析 ===== */
+  function resolve(k) {
+    if (k === 'totalAssets')       return { text: money(totalAssets()) };
+    if (k === 'totalYesterday')    { const v = totalYesterday();    return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'advancedTotal')     return { text: money(advancedTotal()) };
+    if (k === 'advancedYesterday') { const v = advancedYesterday(); return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'holdTotal')         { const v = holdTotal();         return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'yearProfit')        { const v = yearProfit();        return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'balance.amount')     return { text: money(state.balance.amount) };
+    if (k === 'balance.yesterday')  { const v = state.balance.yesterday;  return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'balance.cumulative') { const v = state.balance.cumulative; return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'balance.share')      return { text: '占比 ' + shareOf(state.balance.amount) };
+    if (k === 'fund0.amount')       return { text: money(state.funds[0].amount) };
+    if (k === 'fund0.yesterday')    { const v = state.funds[0].yesterday;  return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund0.holdProfit')   { const v = state.funds[0].holdProfit; return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund0.rate')         { const v = rateOf(state.funds[0]);    return { text: pctText(v), color: colorOf(v) }; }
+    if (k === 'fund0.share')        return { text: '占比 ' + shareOf(state.funds[0].amount) };
+    if (k === 'fund1.amount')       return { text: money(state.funds[1].amount) };
+    if (k === 'fund1.yesterday')    { const v = state.funds[1].yesterday;  return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund1.holdProfit')   { const v = state.funds[1].holdProfit; return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund1.rate')         { const v = rateOf(state.funds[1]);    return { text: pctText(v), color: colorOf(v) }; }
+    if (k === 'fund1.share')        return { text: '占比 ' + shareOf(state.funds[1].amount) };
+    if (k === 'guarantee.count')    return { text: state.guarantee.count + '份' };
+    if (k === 'guarantee.policies') return { text: state.guarantee.policies + '份' };
+    if (k.startsWith('month.')) {
+      const i = parseInt(k.split('.')[1], 10);
+      const v = monthTargets[i] || 0;
+      return { text: signed(v), color: colorOf(v) };
+    }
+    return null;
+  }
+
+  function applyModels() {
+    document.querySelectorAll('[data-model]').forEach(el => {
+      const r = resolve(el.dataset.model);
+      if (!r) return;
+      el.textContent = r.text;
+      if ('color' in r) { el.classList.remove('red','green'); if (r.color) el.classList.add(r.color); }
+    });
+  }
+
+  /* ===== 绑定所有联动位置（只加 data-model 属性，不动 HTML） ===== */
+  function setupBindings() {
+    const bind = (sel, key) => { const e = document.querySelector(sel); if (e) e.dataset.model = key; };
+
+    bind('#page2 .p2-main-amount', 'totalAssets');
+    bind('#page2 .p2-yesterday-box .p2-asset-value', 'totalYesterday');
+    bind('#page2 .p2-assets-row .p2-asset-col:last-child .p2-asset-value', 'guarantee.count');
+
+    bind('#page3 .p3-asset-num', 'totalAssets');
+    bind('#page3 .p3-yesterday-trigger .p3-yesterday-val', 'totalYesterday');
+    bind('#page3 .p3-assets-row > div:last-child .p3-yesterday-val', 'guarantee.count');
+    const p3v = document.querySelectorAll('#page3 .p3-dist-val');
+    if (p3v[0]) p3v[0].dataset.model = 'balance.amount';
+    if (p3v[4]) p3v[4].dataset.model = 'advancedTotal';
+
+    bind('#page4 .hold-total-num', 'totalAssets');
+    bind('#page4 .hold-total-card div[style*="text-align:right"] > div:last-child', 'guarantee.policies');
+
+    const items = document.querySelectorAll('#page4 .hold-list-card > div[style*="padding:12px 0"]');
+    if (items[0]) {
+      const c = items[0].querySelector('.hold-cols4').children;
+      c[0].querySelector('b').dataset.model = 'fund0.amount';
+      c[0].querySelector('span').dataset.model = 'fund0.share';
+      c[1].querySelector('b').dataset.model = 'fund0.yesterday';
+      c[2].querySelector('b').dataset.model = 'fund0.holdProfit';
+      c[2].querySelector('span').dataset.model = 'fund0.rate';
+      c[3].querySelector('b').dataset.model = 'fund0.holdProfit';
+    }
+    if (items[1]) {
+      const c = items[1].querySelector('.hold-cols4').children;
+      c[0].querySelector('b').dataset.model = 'balance.amount';
+      c[0].querySelector('span').dataset.model = 'balance.share';
+      c[1].querySelector('b').dataset.model = 'balance.yesterday';
+      c[3].querySelector('b').dataset.model = 'balance.cumulative';
+    }
+    if (items[2]) {
+      const c = items[2].querySelector('.hold-cols4').children;
+      c[0].querySelector('b').dataset.model = 'fund1.amount';
+      c[0].querySelector('span').dataset.model = 'fund1.share';
+      c[1].querySelector('b').dataset.model = 'fund1.yesterday';
+      c[2].querySelector('b').dataset.model = 'fund1.holdProfit';
+      c[2].querySelector('span').dataset.model = 'fund1.rate';
+      c[3].querySelector('b').dataset.model = 'fund1.holdProfit';
+    }
+
+    bind('#page4 .p4-stats-row .p4-stat-col:nth-child(1) .p4-stat-val', 'totalYesterday');
+
+    bind('#page5 .adv-summary-card div[style*="font-size:30px"]', 'advancedTotal');
+    const adv = document.querySelectorAll('#page5 .adv-stat-col');
+    if (adv[0]) adv[0].querySelector('.adv-stat-val').dataset.model = 'advancedYesterday';
+    if (adv[1]) adv[1].querySelector('.adv-stat-val').dataset.model = 'holdTotal';
+    if (adv[2]) adv[2].querySelector('.adv-stat-val').dataset.model = 'yearProfit';
+
+    const advCards = document.querySelectorAll('#page5 .adv-hold-card');
+    [0,1].forEach(i => {
+      const card = advCards[i];
+      if (!card) return;
+      const c = card.querySelectorAll('.hold-cols > div');
+      if (c[0]) c[0].querySelector('.h-v').dataset.model = `fund${i}.amount`;
+      if (c[1]) c[1].querySelector('.h-v').dataset.model = `fund${i}.yesterday`;
+      const t = card.querySelectorAll('.hold-cols > div:nth-child(3) .h-v');
+      if (t[0]) t[0].dataset.model = `fund${i}.holdProfit`;
+      if (t[1]) t[1].dataset.model = `fund${i}.rate`;
+    });
+
+    bind('#page10 .sub-amount', 'balance.amount');
+
+    bind('#page11 .sub-amount', 'balance.amount');
+    const p11 = document.querySelector('#page11 .sub-card > div[style*="justify-content:space-between"]');
+    if (p11) {
+      if (p11.children[0]) p11.children[0].querySelector('div:last-child').dataset.model = 'balance.yesterday';
+      if (p11.children[2]) p11.children[2].querySelector('div:last-child').dataset.model = 'balance.cumulative';
+    }
+
+    const mc = document.querySelectorAll('#calMonth .m-cell');
+    if (mc.length === 12) mc.forEach((cell, i) => {
+      const s = cell.querySelector('span');
+      if (s) s.dataset.model = 'month.' + (i + 1);
+    });
+  }
+
+  /* ===== 周视图 ===== */
+  function getDecWeeks() {
+    const ranges = [[1,6],[7,13],[14,20],[21,27],[28,31]];
+    return ranges.map(([s,e]) => {
+      let sum = 0;
+      for (let d = s; d <= e; d++) sum += parseFloat(dec2026Data[d] || '0');
+      return { s, e, sum, label: `12.${String(s).padStart(2,'0')}-12.${String(e).padStart(2,'0')}` };
+    });
+  }
+  window.renderWeekView = function() {
+    const weeks = getDecWeeks();
+    const cells = document.querySelectorAll('#calWeek .w-cell');
+    if (cells.length === 5) cells.forEach((cell, i) => {
+      const w = weeks[i]; if (!w) return;
+      const b = cell.querySelector('b'), s = cell.querySelector('span');
+      if (b) b.textContent = w.label;
+      if (s) { s.textContent = signed(w.sum); s.classList.remove('red','green'); const c = colorOf(w.sum); if (c) s.classList.add(c); }
+    });
+  };
+
+  /* ===== 明细列表按持仓比例拆分（覆盖原来写死的 3 行） ===== */
+  function splitByShares(amount) {
+    const t = totalAssets();
+    if (!t) return [amount, 0, 0];
+    const f0 = +(amount * state.funds[0].amount / t).toFixed(2);
+    const f1 = +(amount * state.funds[1].amount / t).toFixed(2);
+    const bal = +(amount - f0 - f1).toFixed(2);
+    return [f0, bal, f1];
+  }
+  function renderDetailRows(amount) {
+    const list = document.getElementById('detailList');
+    if (!list) return;
+    const [t1, tb, t2] = splitByShares(amount);
+    list.innerHTML = `
+      <div class="detail-row"><div><span>基金 | 天弘中证光伏产业指数C</span><span class="blue-mini">投资增值</span></div><b class="${colorOf(t1)}">${signed(t1)}</b></div>
+      <div class="detail-row"><div><span>余额宝</span><span class="blue-mini" style="background:#fff2e6;color:#ff7a00">灵活取用</span></div><b class="${colorOf(tb)}">${signed(tb)}</b></div>
+      <div class="detail-row"><div><span>基金 | 华夏恒生科技ETF联接(QDII)C</span><span class="blue-mini">投资增值</span></div><b class="${colorOf(t2)}">${signed(t2)}</b></div>
+    `;
+  }
+
+  /* ===== 覆盖 renderDayCalendar（去掉 12.25 蓝框 + 支持点击） ===== */
+  window.renderDayCalendar = function(month) {
+    document.getElementById('dayMonthTitle').textContent = `2026年 ${month}月`;
+    const grid = document.getElementById('dayGrid');
+    const firstDay = new Date(2026, month - 1, 1).getDay();
+    const daysInMonth = new Date(2026, month, 0).getDate();
+    let dayMap;
+    if (month === 12) dayMap = dec2026Data;
+    else { if (!monthCache[month]) monthCache[month] = getMonthDayData(month); dayMap = monthCache[month]; }
+    let html = '';
+    for (let i = 0; i < firstDay; i++) html += '<div></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      let val = '0.00', bg = '#f5f5f7', color = '#999';
+      const trading = isTradingDay(2026, month, d);
+      if (trading) {
+        val = dayMap[d] || '0.00';
+        if (val === '0.00') { bg = '#f5f5f7'; color = '#999'; }
+        else if (val.startsWith('-')) { bg = '#e6f7ee'; color = '#00a854'; }
+        else { bg = '#ffecec'; color = '#ff3b30'; }
+      }
+      html += `<div class="p4-day-cell" style="background:${bg};color:${color};" onclick="selectDay(${d})"><b>${d}</b><span>${val}</span></div>`;
+    }
+    grid.innerHTML = html;
+  };
+
+  window.selectDay = function(d) {
+    const map = currentDayMonth === 12 ? dec2026Data : (monthCache[currentDayMonth] || {});
+    const v = parseFloat(map[d] || '0');
+    const dt = document.getElementById('detailTitle');
+    if (dt) dt.textContent = `当日收益明细 (2026.${String(currentDayMonth).padStart(2,'0')}.${String(d).padStart(2,'0')})`;
+    renderDetailRows(v);
+  };
+
+  /* ===== 覆盖 setCalMode（切换日/周/月/年时明细跟着变） ===== */
+  window.setCalMode = function(mode) {
+    document.querySelectorAll('.p4-cal-pill[data-mode]').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-mode') === mode);
+    });
+    document.getElementById('calYear').style.display  = mode === 'year'  ? 'block' : 'none';
+    document.getElementById('calMonth').style.display = mode === 'month' ? 'block' : 'none';
+    document.getElementById('calWeek').style.display  = mode === 'week'  ? 'block' : 'none';
+    document.getElementById('calDay').style.display   = mode === 'day'   ? 'block' : 'none';
+
+    if (mode === 'day') {
+      window.renderDayCalendar(currentDayMonth);
+      const defaultDay = currentDayMonth === 12 ? 25 : 15;
+      window.selectDay(defaultDay);
+    } else if (mode === 'week') {
+      window.renderWeekView();
+      const weeks = getDecWeeks();
+      const w = weeks[weeks.length - 1];
+      document.getElementById('detailTitle').textContent = `当周收益明细 (${w.label})`;
+      renderDetailRows(w.sum);
+    } else if (mode === 'month') {
+      document.getElementById('detailTitle').textContent = '当月收益明细 (2026.12)';
+      renderDetailRows(monthTargets[12]);
+    } else {
+      document.getElementById('detailTitle').textContent = '收益明细 (投资以来)';
+      const hist = [125.43,5385.42,12900.81,16270.46,3963.56,19056.42,-1202.43,50112.16];
+      renderDetailRows(hist.reduce((a,b)=>a+b,0) + yearProfit());
+    }
+  };
+
+  /* ===== 覆盖 toggleEdit：保存时同步 state 并重新渲染 ===== */
+  const origToggle = window.toggleEdit;
+  window.toggleEdit = function() {
+    if (!isEditing) { origToggle(); return; }
+    document.querySelectorAll('[data-model]').forEach(el => {
+      const k = el.dataset.model;
+      const v = parseFloat(el.textContent.replace(/[^0-9.\-]/g, ''));
+      if (!isFinite(v)) return;
+      if (k === 'balance.amount')          state.balance.amount = v;
+      else if (k === 'balance.yesterday')  state.balance.yesterday = v;
+      else if (k === 'balance.cumulative') state.balance.cumulative = v;
+      else if (k === 'fund0.amount')       state.funds[0].amount = v;
+      else if (k === 'fund0.yesterday')    state.funds[0].yesterday = v;
+      else if (k === 'fund0.holdProfit')   state.funds[0].holdProfit = v;
+      else if (k === 'fund1.amount')       state.funds[1].amount = v;
+      else if (k === 'fund1.yesterday')    state.funds[1].yesterday = v;
+      else if (k === 'fund1.holdProfit')   state.funds[1].holdProfit = v;
+      else if (k === 'guarantee.count')    state.guarantee.count = Math.round(v);
+      else if (k === 'guarantee.policies') state.guarantee.policies = Math.round(v);
+      else if (k.startsWith('month.')) {
+        const i = parseInt(k.split('.')[1], 10);
+        if (i >= 1 && i <= 12) monthTargets[i] = v;
+      }
+    });
+    document.querySelectorAll('.ed').forEach(el => {
+      const key = el.getAttribute('data-key');
+      if (key) localStorage.setItem('k_' + key, el.innerHTML);
+      el.removeAttribute('contenteditable');
+    });
+    applyModels();
+    window.renderWeekView();
+    isEditing = false;
+    document.body.classList.remove('editing');
+    const btn = document.getElementById('fabEdit');
+    if (btn) { btn.textContent = '✏️ 编辑内容'; btn.classList.remove('saving'); }
+  };
+
+  /* ===== 图标 PNG 生成（双保险） ===== */
+  function makeIconPng() {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" fill="#1677ff"/><text x="90" y="128" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="132" font-weight="700" fill="#ffffff">支</text></svg>`;
+    const img = new Image();
+    img.onload = function() {
+      const c = document.createElement('canvas'); c.width = 180; c.height = 180;
+      c.getContext('2d').drawImage(img, 0, 0, 180, 180);
+      const url = c.toDataURL('image/png');
+      const fav = document.getElementById('favIcon'); if (fav) { fav.type = 'image/png'; fav.href = url; }
+      const ap  = document.getElementById('appleIcon'); if (ap) ap.href = url;
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* ===== 初始化 ===== */
+  window.addEventListener('DOMContentLoaded', () => {
+    setupBindings();
+    applyModels();
+    window.renderDayCalendar(12);
+    window.renderWeekView();
+    makeIconPng();
+  });
+})();
+</script><script id="linker">
+(function(){
+  /* ===== 唯一数据源 ===== */
+  const state = {
+    balance: { amount: 920.93, yesterday: 0.03, cumulative: 9763.32 },
+    funds: [
+      { amount: 51299.22, yesterday: 286.53, holdProfit: 1826.10 },
+      { amount: 9908.76,  yesterday: -147.12, holdProfit: 352.91 }
+    ],
+    guarantee: { count: 2, policies: 0 }
+  };
+
+  /* ===== 让 12 月日收益 + 5 月月收益自洽 ===== */
+  dec2026Data[18] = '+179.95';   // 12 月日之和 = 2416.62
+  monthTargets[5]  = 910.85;      // 12 月之和 = 2179.01
+
+  /* ===== 派生计算 ===== */
+  const totalAssets      = () => state.balance.amount + state.funds[0].amount + state.funds[1].amount;
+  const totalYesterday   = () => state.balance.yesterday + state.funds[0].yesterday + state.funds[1].yesterday;
+  const advancedTotal    = () => state.funds[0].amount + state.funds[1].amount;
+  const advancedYesterday= () => state.funds[0].yesterday + state.funds[1].yesterday;
+  const holdTotal        = () => state.funds[0].holdProfit + state.funds[1].holdProfit;
+  const yearProfit       = () => { let s = 0; for (let i = 1; i <= 12; i++) s += Number(monthTargets[i] || 0); return s; };
+  const shareOf          = v => { const t = totalAssets(); return t ? (v/t*100).toFixed(2)+'%' : '0.00%'; };
+  const rateOf           = f => { const c = f.amount - f.holdProfit; return c ? f.holdProfit/c*100 : 0; };
+
+  const money   = n => Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const signed  = n => (n >= 0 ? '+' : '') + money(n);
+  const colorOf = n => n > 0.004 ? 'red' : n < -0.004 ? 'green' : '';
+  const pctText = n => (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+
+  /* ===== 模型解析 ===== */
+  function resolve(k) {
+    if (k === 'totalAssets')       return { text: money(totalAssets()) };
+    if (k === 'totalYesterday')    { const v = totalYesterday();    return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'advancedTotal')     return { text: money(advancedTotal()) };
+    if (k === 'advancedYesterday') { const v = advancedYesterday(); return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'holdTotal')         { const v = holdTotal();         return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'yearProfit')        { const v = yearProfit();        return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'balance.amount')     return { text: money(state.balance.amount) };
+    if (k === 'balance.yesterday')  { const v = state.balance.yesterday;  return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'balance.cumulative') { const v = state.balance.cumulative; return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'balance.share')      return { text: '占比 ' + shareOf(state.balance.amount) };
+    if (k === 'fund0.amount')       return { text: money(state.funds[0].amount) };
+    if (k === 'fund0.yesterday')    { const v = state.funds[0].yesterday;  return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund0.holdProfit')   { const v = state.funds[0].holdProfit; return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund0.rate')         { const v = rateOf(state.funds[0]);    return { text: pctText(v), color: colorOf(v) }; }
+    if (k === 'fund0.share')        return { text: '占比 ' + shareOf(state.funds[0].amount) };
+    if (k === 'fund1.amount')       return { text: money(state.funds[1].amount) };
+    if (k === 'fund1.yesterday')    { const v = state.funds[1].yesterday;  return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund1.holdProfit')   { const v = state.funds[1].holdProfit; return { text: signed(v), color: colorOf(v) }; }
+    if (k === 'fund1.rate')         { const v = rateOf(state.funds[1]);    return { text: pctText(v), color: colorOf(v) }; }
+    if (k === 'fund1.share')        return { text: '占比 ' + shareOf(state.funds[1].amount) };
+    if (k === 'guarantee.count')    return { text: state.guarantee.count + '份' };
+    if (k === 'guarantee.policies') return { text: state.guarantee.policies + '份' };
+    if (k.startsWith('month.')) {
+      const i = parseInt(k.split('.')[1], 10);
+      const v = monthTargets[i] || 0;
+      return { text: signed(v), color: colorOf(v) };
+    }
+    return null;
+  }
+
+  function applyModels() {
+    document.querySelectorAll('[data-model]').forEach(el => {
+      const r = resolve(el.dataset.model);
+      if (!r) return;
+      el.textContent = r.text;
+      if ('color' in r) { el.classList.remove('red','green'); if (r.color) el.classList.add(r.color); }
+    });
+  }
+
+  /* ===== 绑定所有联动位置（只加 data-model 属性，不动 HTML） ===== */
+  function setupBindings() {
+    const bind = (sel, key) => { const e = document.querySelector(sel); if (e) e.dataset.model = key; };
+
+    bind('#page2 .p2-main-amount', 'totalAssets');
+    bind('#page2 .p2-yesterday-box .p2-asset-value', 'totalYesterday');
+    bind('#page2 .p2-assets-row .p2-asset-col:last-child .p2-asset-value', 'guarantee.count');
+
+    bind('#page3 .p3-asset-num', 'totalAssets');
+    bind('#page3 .p3-yesterday-trigger .p3-yesterday-val', 'totalYesterday');
+    bind('#page3 .p3-assets-row > div:last-child .p3-yesterday-val', 'guarantee.count');
+    const p3v = document.querySelectorAll('#page3 .p3-dist-val');
+    if (p3v[0]) p3v[0].dataset.model = 'balance.amount';
+    if (p3v[4]) p3v[4].dataset.model = 'advancedTotal';
+
+    bind('#page4 .hold-total-num', 'totalAssets');
+    bind('#page4 .hold-total-card div[style*="text-align:right"] > div:last-child', 'guarantee.policies');
+
+    const items = document.querySelectorAll('#page4 .hold-list-card > div[style*="padding:12px 0"]');
+    if (items[0]) {
+      const c = items[0].querySelector('.hold-cols4').children;
+      c[0].querySelector('b').dataset.model = 'fund0.amount';
+      c[0].querySelector('span').dataset.model = 'fund0.share';
+      c[1].querySelector('b').dataset.model = 'fund0.yesterday';
+      c[2].querySelector('b').dataset.model = 'fund0.holdProfit';
+      c[2].querySelector('span').dataset.model = 'fund0.rate';
+      c[3].querySelector('b').dataset.model = 'fund0.holdProfit';
+    }
+    if (items[1]) {
+      const c = items[1].querySelector('.hold-cols4').children;
+      c[0].querySelector('b').dataset.model = 'balance.amount';
+      c[0].querySelector('span').dataset.model = 'balance.share';
+      c[1].querySelector('b').dataset.model = 'balance.yesterday';
+      c[3].querySelector('b').dataset.model = 'balance.cumulative';
+    }
+    if (items[2]) {
+      const c = items[2].querySelector('.hold-cols4').children;
+      c[0].querySelector('b').dataset.model = 'fund1.amount';
+      c[0].querySelector('span').dataset.model = 'fund1.share';
+      c[1].querySelector('b').dataset.model = 'fund1.yesterday';
+      c[2].querySelector('b').dataset.model = 'fund1.holdProfit';
+      c[2].querySelector('span').dataset.model = 'fund1.rate';
+      c[3].querySelector('b').dataset.model = 'fund1.holdProfit';
+    }
+
+    bind('#page4 .p4-stats-row .p4-stat-col:nth-child(1) .p4-stat-val', 'totalYesterday');
+
+    bind('#page5 .adv-summary-card div[style*="font-size:30px"]', 'advancedTotal');
+    const adv = document.querySelectorAll('#page5 .adv-stat-col');
+    if (adv[0]) adv[0].querySelector('.adv-stat-val').dataset.model = 'advancedYesterday';
+    if (adv[1]) adv[1].querySelector('.adv-stat-val').dataset.model = 'holdTotal';
+    if (adv[2]) adv[2].querySelector('.adv-stat-val').dataset.model = 'yearProfit';
+
+    const advCards = document.querySelectorAll('#page5 .adv-hold-card');
+    [0,1].forEach(i => {
+      const card = advCards[i];
+      if (!card) return;
+      const c = card.querySelectorAll('.hold-cols > div');
+      if (c[0]) c[0].querySelector('.h-v').dataset.model = `fund${i}.amount`;
+      if (c[1]) c[1].querySelector('.h-v').dataset.model = `fund${i}.yesterday`;
+      const t = card.querySelectorAll('.hold-cols > div:nth-child(3) .h-v');
+      if (t[0]) t[0].dataset.model = `fund${i}.holdProfit`;
+      if (t[1]) t[1].dataset.model = `fund${i}.rate`;
+    });
+
+    bind('#page10 .sub-amount', 'balance.amount');
+
+    bind('#page11 .sub-amount', 'balance.amount');
+    const p11 = document.querySelector('#page11 .sub-card > div[style*="justify-content:space-between"]');
+    if (p11) {
+      if (p11.children[0]) p11.children[0].querySelector('div:last-child').dataset.model = 'balance.yesterday';
+      if (p11.children[2]) p11.children[2].querySelector('div:last-child').dataset.model = 'balance.cumulative';
+    }
+
+    const mc = document.querySelectorAll('#calMonth .m-cell');
+    if (mc.length === 12) mc.forEach((cell, i) => {
+      const s = cell.querySelector('span');
+      if (s) s.dataset.model = 'month.' + (i + 1);
+    });
+  }
+
+  /* ===== 周视图 ===== */
+  function getDecWeeks() {
+    const ranges = [[1,6],[7,13],[14,20],[21,27],[28,31]];
+    return ranges.map(([s,e]) => {
+      let sum = 0;
+      for (let d = s; d <= e; d++) sum += parseFloat(dec2026Data[d] || '0');
+      return { s, e, sum, label: `12.${String(s).padStart(2,'0')}-12.${String(e).padStart(2,'0')}` };
+    });
+  }
+  window.renderWeekView = function() {
+    const weeks = getDecWeeks();
+    const cells = document.querySelectorAll('#calWeek .w-cell');
+    if (cells.length === 5) cells.forEach((cell, i) => {
+      const w = weeks[i]; if (!w) return;
+      const b = cell.querySelector('b'), s = cell.querySelector('span');
+      if (b) b.textContent = w.label;
+      if (s) { s.textContent = signed(w.sum); s.classList.remove('red','green'); const c = colorOf(w.sum); if (c) s.classList.add(c); }
+    });
+  };
+
+  /* ===== 明细列表按持仓比例拆分（覆盖原来写死的 3 行） ===== */
+  function splitByShares(amount) {
+    const t = totalAssets();
+    if (!t) return [amount, 0, 0];
+    const f0 = +(amount * state.funds[0].amount / t).toFixed(2);
+    const f1 = +(amount * state.funds[1].amount / t).toFixed(2);
+    const bal = +(amount - f0 - f1).toFixed(2);
+    return [f0, bal, f1];
+  }
+  function renderDetailRows(amount) {
+    const list = document.getElementById('detailList');
+    if (!list) return;
+    const [t1, tb, t2] = splitByShares(amount);
+    list.innerHTML = `
+      <div class="detail-row"><div><span>基金 | 天弘中证光伏产业指数C</span><span class="blue-mini">投资增值</span></div><b class="${colorOf(t1)}">${signed(t1)}</b></div>
+      <div class="detail-row"><div><span>余额宝</span><span class="blue-mini" style="background:#fff2e6;color:#ff7a00">灵活取用</span></div><b class="${colorOf(tb)}">${signed(tb)}</b></div>
+      <div class="detail-row"><div><span>基金 | 华夏恒生科技ETF联接(QDII)C</span><span class="blue-mini">投资增值</span></div><b class="${colorOf(t2)}">${signed(t2)}</b></div>
+    `;
+  }
+
+  /* ===== 覆盖 renderDayCalendar（去掉 12.25 蓝框 + 支持点击） ===== */
+  window.renderDayCalendar = function(month) {
+    document.getElementById('dayMonthTitle').textContent = `2026年 ${month}月`;
+    const grid = document.getElementById('dayGrid');
+    const firstDay = new Date(2026, month - 1, 1).getDay();
+    const daysInMonth = new Date(2026, month, 0).getDate();
+    let dayMap;
+    if (month === 12) dayMap = dec2026Data;
+    else { if (!monthCache[month]) monthCache[month] = getMonthDayData(month); dayMap = monthCache[month]; }
+    let html = '';
+    for (let i = 0; i < firstDay; i++) html += '<div></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      let val = '0.00', bg = '#f5f5f7', color = '#999';
+      const trading = isTradingDay(2026, month, d);
+      if (trading) {
+        val = dayMap[d] || '0.00';
+        if (val === '0.00') { bg = '#f5f5f7'; color = '#999'; }
+        else if (val.startsWith('-')) { bg = '#e6f7ee'; color = '#00a854'; }
+        else { bg = '#ffecec'; color = '#ff3b30'; }
+      }
+      html += `<div class="p4-day-cell" style="background:${bg};color:${color};" onclick="selectDay(${d})"><b>${d}</b><span>${val}</span></div>`;
+    }
+    grid.innerHTML = html;
+  };
+
+  window.selectDay = function(d) {
+    const map = currentDayMonth === 12 ? dec2026Data : (monthCache[currentDayMonth] || {});
+    const v = parseFloat(map[d] || '0');
+    const dt = document.getElementById('detailTitle');
+    if (dt) dt.textContent = `当日收益明细 (2026.${String(currentDayMonth).padStart(2,'0')}.${String(d).padStart(2,'0')})`;
+    renderDetailRows(v);
+  };
+
+  /* ===== 覆盖 setCalMode（切换日/周/月/年时明细跟着变） ===== */
+  window.setCalMode = function(mode) {
+    document.querySelectorAll('.p4-cal-pill[data-mode]').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-mode') === mode);
+    });
+    document.getElementById('calYear').style.display  = mode === 'year'  ? 'block' : 'none';
+    document.getElementById('calMonth').style.display = mode === 'month' ? 'block' : 'none';
+    document.getElementById('calWeek').style.display  = mode === 'week'  ? 'block' : 'none';
+    document.getElementById('calDay').style.display   = mode === 'day'   ? 'block' : 'none';
+
+    if (mode === 'day') {
+      window.renderDayCalendar(currentDayMonth);
+      const defaultDay = currentDayMonth === 12 ? 25 : 15;
+      window.selectDay(defaultDay);
+    } else if (mode === 'week') {
+      window.renderWeekView();
+      const weeks = getDecWeeks();
+      const w = weeks[weeks.length - 1];
+      document.getElementById('detailTitle').textContent = `当周收益明细 (${w.label})`;
+      renderDetailRows(w.sum);
+    } else if (mode === 'month') {
+      document.getElementById('detailTitle').textContent = '当月收益明细 (2026.12)';
+      renderDetailRows(monthTargets[12]);
+    } else {
+      document.getElementById('detailTitle').textContent = '收益明细 (投资以来)';
+      const hist = [125.43,5385.42,12900.81,16270.46,3963.56,19056.42,-1202.43,50112.16];
+      renderDetailRows(hist.reduce((a,b)=>a+b,0) + yearProfit());
+    }
+  };
+
+  /* ===== 覆盖 toggleEdit：保存时同步 state 并重新渲染 ===== */
+  const origToggle = window.toggleEdit;
+  window.toggleEdit = function() {
+    if (!isEditing) { origToggle(); return; }
+    document.querySelectorAll('[data-model]').forEach(el => {
+      const k = el.dataset.model;
+      const v = parseFloat(el.textContent.replace(/[^0-9.\-]/g, ''));
+      if (!isFinite(v)) return;
+      if (k === 'balance.amount')          state.balance.amount = v;
+      else if (k === 'balance.yesterday')  state.balance.yesterday = v;
+      else if (k === 'balance.cumulative') state.balance.cumulative = v;
+      else if (k === 'fund0.amount')       state.funds[0].amount = v;
+      else if (k === 'fund0.yesterday')    state.funds[0].yesterday = v;
+      else if (k === 'fund0.holdProfit')   state.funds[0].holdProfit = v;
+      else if (k === 'fund1.amount')       state.funds[1].amount = v;
+      else if (k === 'fund1.yesterday')    state.funds[1].yesterday = v;
+      else if (k === 'fund1.holdProfit')   state.funds[1].holdProfit = v;
+      else if (k === 'guarantee.count')    state.guarantee.count = Math.round(v);
+      else if (k === 'guarantee.policies') state.guarantee.policies = Math.round(v);
+      else if (k.startsWith('month.')) {
+        const i = parseInt(k.split('.')[1], 10);
+        if (i >= 1 && i <= 12) monthTargets[i] = v;
+      }
+    });
+    document.querySelectorAll('.ed').forEach(el => {
+      const key = el.getAttribute('data-key');
+      if (key) localStorage.setItem('k_' + key, el.innerHTML);
+      el.removeAttribute('contenteditable');
+    });
+    applyModels();
+    window.renderWeekView();
+    isEditing = false;
+    document.body.classList.remove('editing');
+    const btn = document.getElementById('fabEdit');
+    if (btn) { btn.textContent = '✏️ 编辑内容'; btn.classList.remove('saving'); }
+  };
+
+  /* ===== 图标 PNG 生成（双保险） ===== */
+  function makeIconPng() {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" fill="#1677ff"/><text x="90" y="128" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="132" font-weight="700" fill="#ffffff">支</text></svg>`;
+    const img = new Image();
+    img.onload = function() {
+      const c = document.createElement('canvas'); c.width = 180; c.height = 180;
+      c.getContext('2d').drawImage(img, 0, 0, 180, 180);
+      const url = c.toDataURL('image/png');
+      const fav = document.getElementById('favIcon'); if (fav) { fav.type = 'image/png'; fav.href = url; }
+      const ap  = document.getElementById('appleIcon'); if (ap) ap.href = url;
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* ===== 初始化 ===== */
+  window.addEventListener('DOMContentLoaded', () => {
+    setupBindings();
+    applyModels();
+    window.renderDayCalendar(12);
+    window.renderWeekView();
+    makeIconPng();
+  });
+})();
+</script>
 </body>
+</html>
