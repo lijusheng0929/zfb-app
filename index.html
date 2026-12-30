@@ -1348,7 +1348,7 @@
     const detailTitle = document.getElementById('detailTitle');
     if (mode === 'day') {
       renderDayCalendar(currentDayMonth);
-      detailTitle.textContent = currentDayMonth === 12 ? '当日收益明细 (2026.12.25)' : `当日收益明细 (2026.${currentDayMonth}.15)`;
+      detailTitle.textContent = currentDayMonth === 12 ? '当日收益明细 (2026.12.29)' : `当日收益明细 (2026.${currentDayMonth}.15)`;
     } else if (mode === 'week') {
       detailTitle.textContent = '当周收益明细 (12.28-01.03)';
     } else if (mode === 'month') {
@@ -1363,7 +1363,7 @@
     if (currentDayMonth > 12) currentDayMonth = 1;
     if (currentDayMonth < 1) currentDayMonth = 12;
     renderDayCalendar(currentDayMonth);
-    document.getElementById('detailTitle').textContent = currentDayMonth === 12 ? '当日收益明细 (2026.12.25)' : `当日收益明细 (2026.${currentDayMonth}.15)`;
+    document.getElementById('detailTitle').textContent = currentDayMonth === 12 ? '当日收益明细 (2026.12.29)' : `当日收益明细 (2026.${currentDayMonth}.15)`;
   }
 
   function isTradingDay(y, m, d) {
@@ -2037,10 +2037,6 @@
       document.getElementById('detailTitle').textContent = `当周收益明细 (${w.label})`;
       renderDetailRows(w.sum);
     } else if (mode === 'month') {
-      document.getElementById('detailTitle').textContent = '当月收益明细 (2026.12)';
-      renderDetailRows(monthTargets[12]);
-    } else {
-      document.getElementById('detailTitle').textContent = '收益明细 (投资以来)';
       const hist = [125.43,5385.42,12900.81,16270.46,3963.56,19056.42,-1202.43,50112.16];
       renderDetailRows(hist.reduce((a,b)=>a+b,0) + yearProfit());
     }
